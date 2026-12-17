@@ -91,6 +91,9 @@ details summary::-webkit-details-marker{display:none}
 .themes button.on{border-color:var(--acc)}
 .sw{display:flex;gap:4px;margin-bottom:6px}.sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
 .empty{color:var(--mute);font-size:14px;padding:14px 0}
+@keyframes inr{from{opacity:.3;transform:translateX(40px)}}@keyframes inl{from{opacity:.3;transform:translateX(-40px)}}
+.in-r{animation:inr .22s ease-out}.in-l{animation:inl .22s ease-out}
+@media (prefers-reduced-motion:reduce){.in-r,.in-l{animation:none}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
 .tile{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;position:relative;border:2px solid transparent}
 .tile .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:28px}
@@ -605,6 +608,20 @@ document.addEventListener("submit", e => {
   addShop(t); inp.value = ""; editing = false; pending = false; render();
   setTimeout(() => document.querySelector('[data-form="add"] input')?.focus(), 0);
 });
+/* Wischen zwischen den Tabs */
+let sw = null;
+document.addEventListener("touchstart", e => {
+  if (e.touches.length !== 1 || drag || editing || e.target.closest(".handle,nav") || !TABS.some(([v]) => v === view)) { sw = null; return; }
+  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (!sw) return; const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || dt > 700) return;
+  const i = TABS.findIndex(([v]) => v === view), j = i + (dx < 0 ? 1 : -1);
+  if (j < 0 || j >= TABS.length) return;
+  view = TABS[j][0]; dayOff = 0; weekOff = 0; window.scrollTo(0, 0); render();
+  const m = $("app"); m.classList.remove("in-l","in-r"); void m.offsetWidth; m.classList.add(dx < 0 ? "in-r" : "in-l");
+}, { passive: true });
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (CODE_RE.test(h) && h !== HOUSEHOLD){ saveCode(h); location.reload(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", render);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
