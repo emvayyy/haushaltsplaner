@@ -138,7 +138,7 @@ details summary::-webkit-details-marker{display:none}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261217235749";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261217235852";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -551,6 +551,8 @@ document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
 
 /* ----- Gerichte-Sammlung + Vorschlag ----- */
+/* Grundstock aus Marvs Liste "Noms Ideen" (entfernte Gerichte werden als hidden markiert) */
+const SEED_DISHES = ["Gulasch","Bohneneintopf","Kartoffel-Brokkoli-Auflauf","Tomatensuppe","Linsensuppe","Pizza","Lasagne","Flammkuchen","Döppekooche","Kohlrabi-Orangen-Suppe","Loaded Süßkartoffel","Carbonara","Hühnerfrikassee","Ramen","Masala","Grünkohlsalat","Nudelsalat","Caesar Salat","Fake-Mante-Nudeln","Zitronen-Pistazien-Nudeln","Erdnuss-Chicken-Reis","Hot Dogs","Burrito Bowl","Udon Mapo Tofu","Minestrone","Bolo","Burger","Auberginen-Hering"];
 let sug = null, sugDay = null;
 function dishDB(){
   const db = {};
@@ -559,6 +561,7 @@ function dishDB(){
     const e = db[k] ||= { k, name: m.dish, n: 0, last: "", ingr: "" };
     e.n++; if (date > e.last){ e.last = date; if (m.ingr) e.ingr = m.ingr; }
   }));
+  SEED_DISHES.forEach(n => { const k = normKey(n); if (!db[k]) db[k] = { k, name: n, n: 0, last: "" }; });
   Object.entries(S.dishes||{}).forEach(([k, d]) => { if (d.hidden){ delete db[k]; return; } db[k] = { k, n: 0, last: "", ...db[k], name: db[k]?.name || d.name, ingr: db[k]?.ingr || d.ingr || "" }; });
   return Object.values(db).sort((a,b) => a.name.localeCompare(b.name, "de"));
 }
