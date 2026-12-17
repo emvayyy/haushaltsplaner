@@ -91,6 +91,17 @@ details summary::-webkit-details-marker{display:none}
 .themes button.on{border-color:var(--acc)}
 .sw{display:flex;gap:4px;margin-bottom:6px}.sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
 .empty{color:var(--mute);font-size:14px;padding:14px 0}
+.mday{border-top:1px solid var(--line);padding:8px 0}.mday:first-child{border-top:0}
+.mline{display:flex;align-items:center;gap:6px}
+.dl{flex:none;width:34px;display:flex;flex-direction:column;line-height:1.1}.dl b{font-size:14px}.dl span{font-size:12px;color:var(--mute)}
+.mday.today .dl b,.mday.today .dl span{color:var(--acc)}
+.mline .dish{flex:1;padding:8px 10px;font-size:16px}
+.mline .tm{flex:none;width:76px;padding:8px 4px;font-size:15px;text-align:center}
+.mline .tm.empty{color:var(--mute)}
+.mline .tm::-webkit-calendar-picker-indicator{display:none}
+.ing{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:var(--field);color:var(--mute);display:grid;place-items:center;padding:0;font:inherit;font-size:13px;font-weight:700}
+.ing svg{width:17px;height:17px}.ing.has{color:var(--acc);background:var(--accl)}.ing.on{outline:2px solid var(--acc)}
+.ingbox{padding:8px 0 4px 40px}
 @keyframes inr{from{opacity:.3;transform:translateX(40px)}}@keyframes inl{from{opacity:.3;transform:translateX(-40px)}}
 .in-r{animation:inr .22s ease-out}.in-l{animation:inl .22s ease-out}
 @media (prefers-reduced-motion:reduce){.in-r,.in-l{animation:none}}
@@ -177,6 +188,7 @@ const I = {
   right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   grip: '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
@@ -405,20 +417,23 @@ function vEssen(){
   const lbl = weekOff===0 ? "Diese Woche" : weekOff===1 ? "Nächste Woche" : weekOff===-1 ? "Letzte Woche" : `KW ${isoWeek(mon)}`;
   setHead("Essensplan", `${lbl} · ${mon.getDate()}.${mon.getMonth()+1}. bis ${sun.getDate()}.${sun.getMonth()+1}.`);
   let h = `<div class="flex" style="justify-content:space-between;margin-bottom:10px"><div class="dnav"><button data-act="week" data-n="-1" aria-label="Vorherige Woche">${I.left}</button>${weekOff?`<button class="txt" data-act="week" data-n="0">Diese Woche</button>`:""}<button data-act="week" data-n="1" aria-label="Nächste Woche">${I.right}</button></div></div>`;
-  h += `<div class="card pad"><div class="t" style="margin-bottom:8px">Wocheneinkauf</div><select data-field="meals/${wk}/shopDay" aria-label="Tag des Wocheneinkaufs">
-    <option value="">Tag wählen …</option>${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${String(W.shopDay)===String(i)?"selected":""}>${WD_LONG[(i+1)%7]}, ${addDays(mon,i).getDate()}.${addDays(mon,i).getMonth()+1}.</option>`).join("")}</select></div>`;
+  h += `<div class="card pad flex"><span class="t grow">Wocheneinkauf</span><select style="width:auto" data-field="meals/${wk}/shopDay" aria-label="Tag des Wocheneinkaufs">
+    <option value="">Tag wählen</option>${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${String(W.shopDay)===String(i)?"selected":""}>${WD_LONG[(i+1)%7]}, ${addDays(mon,i).getDate()}.${addDays(mon,i).getMonth()+1}.</option>`).join("")}</select></div>`;
   h += `<div class="sec">Hauptgerichte</div><div class="card">`;
   for (let i=0;i<7;i++){
-    const d = addDays(mon,i), m = W.days?.[i] || {}, isT = key(d) === today(), k = `${wk}-${i}`;
+    const d = addDays(mon,i), m = W.days?.[i] || {}, isT = key(d) === today(), k = `${wk}-${i}`, open = openDetails.has(k);
     const n = (m.ingr||"").split("\n").filter(s => s.trim()).length;
-    h += `<div class="meal"><div class="hd"><span class="day ${isT?"today":""}">${WD_LONG[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.${isT?" · heute":""}</span>
-      <div class="seg">${["a","b","n"].map(w => `<button class="${w} ${(m.cook||"n")===w?"on":""}" data-act="cook" data-wk="${wk}" data-i="${i}" data-w="${w}">${w==="n"?"offen":esc(nm(w))}</button>`).join("")}</div></div>
-      <div class="mrow"><input placeholder="Gericht" value="${esc(m.dish)}" data-field="meals/${wk}/days/${i}/dish" aria-label="Gericht"><input type="time" value="${esc(m.time)}" data-field="meals/${wk}/days/${i}/time" aria-label="Uhrzeit"></div>
-      <details data-k="${k}" ${openDetails.has(k)?"open":""}><summary>Zutaten${n?` (${n})`:""}</summary>
-        <textarea placeholder="Eine Zutat pro Zeile" data-field="meals/${wk}/days/${i}/ingr" style="margin-top:8px">${esc(m.ingr)}</textarea>
-        <button class="btn soft sm" data-act="toList" data-wk="${wk}" data-i="${i}" style="margin-top:8px">${I.plus}Auf die Einkaufsliste</button></details></div>`;
+    h += `<div class="mday ${isT?"today":""}"><div class="mline">
+      <div class="dl"><b>${WD[d.getDay()]}</b><span>${d.getDate()}.</span></div>
+      <input class="dish" placeholder="Gericht" value="${esc(m.dish)}" data-field="meals/${wk}/days/${i}/dish" aria-label="Gericht ${WD_LONG[d.getDay()]}">
+      <input class="tm ${m.time?"":"empty"}" type="time" value="${esc(m.time)}" data-field="meals/${wk}/days/${i}/time" aria-label="Uhrzeit">
+      <button class="ing ${open?"on":""} ${n?"has":""}" data-act="ingr" data-k="${k}" aria-label="Zutaten">${n ? n : I.list}</button>
+      ${av(m.cook, `data-act="cookCycle" data-wk="${wk}" data-i="${i}"`)}</div>
+      ${open ? `<div class="ingbox"><textarea placeholder="Zutaten, eine pro Zeile" data-field="meals/${wk}/days/${i}/ingr">${esc(m.ingr)}</textarea>
+        <button class="btn soft sm" data-act="toList" data-wk="${wk}" data-i="${i}" style="margin-top:8px">${I.plus}Auf die Einkaufsliste</button></div>` : ""}</div>`;
   }
-  return h + `</div>`;
+  h += `</div><div class="s" style="margin:0 4px">Kreis rechts antippen: wer kocht (wechselt zwischen ${esc(nm("a"))}, ${esc(nm("b"))} und offen). Das Symbol daneben öffnet die Zutaten.</div>`;
+  return h;
 }
 
 /* ----- Einkauf ----- */
@@ -571,6 +586,8 @@ document.addEventListener("click", e => {
   else if (a === "hhOpen"){ const k = "hh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
   else if (a === "hhBy"){ const l = S.hh?.[d.id]?.log?.[d.l]; if (l) put(`hh/${d.id}/log/${d.l}/by`, flip(l.by)); }
   else if (a === "hhUndo") hhUndo(d.id, d.l);
+  else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : null); }
+  else if (a === "ingr"){ openDetails.has(d.k) ? openDetails.delete(d.k) : openDetails.add(d.k); }
   else if (a === "cook") put(`meals/${d.wk}/days/${d.i}/cook`, d.w === "n" ? null : d.w);
   else if (a === "toList"){
     const m = S.meals?.[d.wk]?.days?.[d.i]; const lines = (m?.ingr||"").split("\n").map(s => s.trim()).filter(Boolean);
