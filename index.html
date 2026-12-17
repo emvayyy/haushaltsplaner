@@ -90,6 +90,14 @@ details summary::-webkit-details-marker{display:none}
 .themes button.on{border-color:var(--acc)}
 .sw{display:flex;gap:4px;margin-bottom:6px}.sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
 .empty{color:var(--mute);font-size:14px;padding:14px 0}
+.sh{font-size:12px;font-weight:700;color:var(--acc);padding:14px 0 2px;letter-spacing:.01em}
+.shoplist:not(.dragging) .sh.empty{display:none}
+.shoplist.dragging .sh.empty{padding-bottom:14px;color:var(--mute)}
+.sh+.row{border-top:0}
+.handle{flex:none;width:36px;height:40px;margin-right:-8px;display:grid;place-items:center;color:var(--mute);touch-action:none;cursor:grab}
+.srow.lift{background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.18);border-radius:12px;position:relative;z-index:2;margin:0 -8px;padding-left:8px;padding-right:8px}
+.shoplist.dragging{user-select:none;-webkit-user-select:none}
+.aisles{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.aisles .pill{border:0;font:inherit;font-size:12px;font-weight:650;padding:5px 10px}
 </style>
 </head>
 <body>
@@ -152,6 +160,7 @@ const I = {
   left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  grip: '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
@@ -256,7 +265,7 @@ function applyTheme(){
 }
 
 function render(){
-  if (editing){ pending = true; return; }
+  if (editing || drag){ pending = true; return; }
   applyTheme();
   const nav = $("nav");
   if (!HOUSEHOLD) return renderCode();
@@ -391,19 +400,106 @@ function vEssen(){
 }
 
 /* ----- Einkauf ----- */
+/* Bereiche in der Reihenfolge des Supermarkts. Stichwörter mit "=" gelten nur als ganzes Wort. */
+const AISLES = [
+  ["obst",    "Obst & Gemüse"],
+  ["vegan",   "Vegane Ersatzprodukte Kühlregal"],
+  ["bio",     "Bio"],
+  ["snacks",  "Chips & Snacks"],
+  ["back",    "Backwaren"],
+  ["milch",   "Milch"],
+  ["vorrat",  "Öl, Saucen, Nudeln, Oliven, Gewürze"],
+  ["glas",    "Einmachgläser"],
+  ["tk",      "TK"],
+  ["sonst",   "Sonstiges"],
+];
+const KW = [   // Reihenfolge = Priorität beim automatischen Einsortieren
+  ["tk",     "=tk tiefkühl gefroren pizza pommes =eis rahmspinat"],
+  ["glas",   "glas gläser eingelegt konserv =dose kidney =mais kokosmilch pesto apfelmus marmelade sauerkraut rotkohl gewürzgurke"],
+  ["vorrat", "=öl olivenöl rapsöl essig sauce soße ketchup senf mayo nudel pasta spaghetti penne fusilli lasagneplatte =reis olive gewürz =salz pfeffer paprikapulver curry brühe mehl zucker linsen kichererbsen passata tomatenmark couscous bulgur haferflocken müsli hefe backpulver"],
+  ["snacks", "chips flips nüsse erdnüss cracker salzstange schokolade gummibär keks popcorn riegel snack"],
+  ["back",   "brot brötchen toast baguette croissant wrap tortilla laugen kuchen"],
+  ["vegan",  "tofu tempeh seitan vegan veggie ersatz aufschnitt"],
+  ["milch",  "milch joghurt quark käse butter sahne frischkäse mozzarella feta schmand skyr =ei =eier margarine drink"],
+  ["obst",   "obst gemüse apfel äpfel banane birne tomate gurke salat paprika zwiebel knoblauch kartoffel möhre karotte zucchini aubergine brokkoli blumenkohl spinat pilz champignon zitrone limette orange mandarine beere trauben avocado ingwer lauch porree kohl petersilie basilikum koriander kürbis mango ananas kiwi radieschen sellerie rucola chili"],
+];
+const normKey = t => t.trim().toLowerCase().replace(/[.#$\[\]\/]/g, "_");
+function guessAisle(t){
+  const learned = S.shopLearn?.[normKey(t)]; if (learned) return learned;
+  const low = t.toLowerCase(), words = low.split(/[^a-zäöüß]+/);
+  if (/^bio\b/.test(low)) return "bio";
+  for (const [a, list] of KW) for (const k of list.split(" ")) if (k.startsWith("=") ? words.includes(k.slice(1)) : low.includes(k)) return a;
+  return "sonst";
+}
+const aisleOf = i => AISLES.some(([k]) => k === i.cat) ? i.cat : guessAisle(i.t);
+const ordOf = i => i.ord ?? i.ts ?? 0;
+function addShop(t, src){ put(`shop/${uid()}`, { t, ts: Date.now(), ord: Date.now(), cat: guessAisle(t), ...(src ? { src } : {}) }); }
+function setAisle(id, cat, ord){
+  const i = S.shop?.[id]; if (!i) return;
+  if (aisleOf(i) !== cat) put(`shopLearn/${normKey(i.t)}`, cat);
+  put(`shop/${id}`, { ...i, cat, ord });
+}
+
 function vEinkauf(){
   const items = Object.entries(S.shop||{}).map(([id,v]) => ({ id, ...v }));
-  const open = items.filter(i => !i.done).sort((a,b) => a.ts - b.ts), done = items.filter(i => i.done).sort((a,b) => b.doneTs - a.doneTs);
+  const open = items.filter(i => !i.done), done = items.filter(i => i.done).sort((a,b) => b.doneTs - a.doneTs);
   setHead("Einkauf", open.length ? `${open.length} ${open.length===1?"Sache":"Sachen"} auf der Liste` : "Alles da");
   let h = `<form class="flex" data-form="add" style="margin-bottom:6px"><input name="t" placeholder="Was fehlt?" autocomplete="off" enterkeyhint="done" aria-label="Neuer Eintrag"><button class="btn" aria-label="Hinzufügen">${I.plus}</button></form>`;
-  h += `<div class="sec">Einkaufsliste</div><div class="card">${open.length ? "" : `<div class="empty">Die Liste ist leer.</div>`}${open.map(i => `<div class="row">
-      <button class="chk" data-act="shop" data-id="${i.id}" aria-label="${esc(i.t)} abhaken">${I.check}</button><div class="grow"><div class="t">${esc(i.t)}</div>${i.src?`<div class="s">für ${esc(i.src)}</div>`:""}</div>
-      <button class="x" data-act="del" data-id="${i.id}" aria-label="${esc(i.t)} löschen">${I.x}</button></div>`).join("")}</div>`;
+  h += `<div class="sec">Einkaufsliste</div><div class="card shoplist">`;
+  if (!open.length) h += `<div class="empty">Die Liste ist leer.</div>`;
+  else AISLES.forEach(([k, label]) => {
+    const its = open.filter(i => aisleOf(i) === k).sort((a,b) => ordOf(a) - ordOf(b));
+    h += `<div class="sh ${its.length?"":"empty"}" data-cat="${k}">${esc(label)}</div>`;
+    its.forEach(i => {
+      const pick = openDetails.has("sh-" + i.id);
+      h += `<div class="row srow" data-id="${i.id}">
+        <button class="chk" data-act="shop" data-id="${i.id}" aria-label="${esc(i.t)} abhaken">${I.check}</button>
+        <div class="grow tap" data-act="shopPick" data-id="${i.id}"><div class="t">${esc(i.t)}</div>${i.src?`<div class="s">für ${esc(i.src)}</div>`:""}
+        ${pick ? `<div class="aisles">${AISLES.map(([a, l]) => `<button class="pill ${a===k?"acc":""}" data-act="shopCat" data-id="${i.id}" data-cat="${a}">${esc(l)}</button>`).join("")}</div>` : ""}</div>
+        <button class="x" data-act="del" data-id="${i.id}" aria-label="${esc(i.t)} löschen">${I.x}</button>
+        <span class="handle" aria-label="Verschieben">${I.grip}</span></div>`;
+    });
+  });
+  h += `</div>`;
+  if (open.length) h += `<div class="s" style="margin:0 4px 10px">Zum Sortieren am Griff rechts ziehen. Tippe auf einen Eintrag, um den Bereich zu ändern. Die App merkt sich das für das nächste Mal.</div>`;
   if (done.length) h += `<div class="sec">Im Wagen<span class="pill">${done.length}</span></div><div class="card">${done.map(i => `<div class="row done">
       <button class="chk on" data-act="shop" data-id="${i.id}" aria-label="${esc(i.t)} wieder auf die Liste">${I.check}</button><div class="grow"><div class="t">${esc(i.t)}</div></div></div>`).join("")}</div>
       <button class="btn soft full" data-act="clear">Gekaufte entfernen</button>`;
   return h;
 }
+
+/* Ziehen zum Sortieren */
+let drag = null;
+document.addEventListener("pointerdown", e => {
+  const h = e.target.closest(".handle"); if (!h) return;
+  e.preventDefault();
+  const row = h.closest(".srow"), list = row.parentElement;
+  list.classList.add("dragging"); row.classList.add("lift");
+  drag = { row, list, id: row.dataset.id };
+  try { h.setPointerCapture(e.pointerId); } catch {}
+});
+document.addEventListener("pointermove", e => {
+  if (!drag) return; e.preventDefault();
+  const y = e.clientY, { row, list } = drag;
+  const sibs = [...list.children].filter(x => x !== row);
+  let before = sibs.find(x => { const r = x.getBoundingClientRect(); return r.top + r.height/2 > y; }) || null;
+  if (before === list.firstElementChild || (before && before === sibs[0])) before = sibs[1] || null;   // nie vor die erste Überschrift
+  if (row.nextElementSibling !== before) list.insertBefore(row, before);
+  if (y < 90) window.scrollBy(0, -10); else if (y > innerHeight - 140) window.scrollBy(0, 10);
+}, { passive: false });
+function endDrag(){
+  if (!drag) return;
+  const { row, list, id } = drag; drag = null;
+  let p = row.previousElementSibling; while (p && !p.classList.contains("sh")) p = p.previousElementSibling;
+  const cat = p?.dataset.cat || "sonst";
+  const prev = row.previousElementSibling?.classList.contains("srow") ? S.shop?.[row.previousElementSibling.dataset.id] : null;
+  const next = row.nextElementSibling?.classList.contains("srow") ? S.shop?.[row.nextElementSibling.dataset.id] : null;
+  const ord = prev && next ? (ordOf(prev) + ordOf(next)) / 2 : prev ? ordOf(prev) + 1000 : next ? ordOf(next) - 1000 : Date.now();
+  list.classList.remove("dragging"); row.classList.remove("lift");
+  setAisle(id, cat, ord); pending = false; render();
+}
+document.addEventListener("pointerup", endDrag);
+document.addEventListener("pointercancel", endDrag);
 
 /* ----- Einstellungen ----- */
 function vSettings(){
@@ -457,10 +553,12 @@ document.addEventListener("click", e => {
   else if (a === "toList"){
     const m = S.meals?.[d.wk]?.days?.[d.i]; const lines = (m?.ingr||"").split("\n").map(s => s.trim()).filter(Boolean);
     const have = new Set(Object.values(S.shop||{}).filter(i => !i.done).map(i => i.t.toLowerCase()));
-    let added = 0; lines.forEach(t => { if (!have.has(t.toLowerCase())){ put(`shop/${uid()}`, { t, ts: Date.now(), src: m.dish || "" }); added++; } });
+    let added = 0; lines.forEach(t => { if (!have.has(t.toLowerCase())){ addShop(t, m.dish || ""); added++; } });
     n.textContent = added ? `${added} hinzugefügt` : "Schon alles auf der Liste"; return;
   }
   else if (a === "shop"){ const i = S.shop?.[d.id]; if (i) put(`shop/${d.id}`, { ...i, done: !i.done, doneTs: Date.now() }); }
+  else if (a === "shopPick"){ const k = "sh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
+  else if (a === "shopCat"){ openDetails.delete("sh-" + d.id); setAisle(d.id, d.cat, Date.now()); }
   else if (a === "del") put(`shop/${d.id}`, null);
   else if (a === "clear") Object.entries(S.shop||{}).forEach(([id,i]) => { if (i.done) put(`shop/${id}`, null); });
   else if (a === "klo"){
@@ -485,7 +583,7 @@ document.addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.dataset.form === "code"){ const c = e.target.c.value.trim().split("#").pop(); if (CODE_RE.test(c)){ saveCode(c); location.replace(location.pathname + "#" + c); location.reload(); } else e.target.c.style.borderColor = "var(--warn)"; return; }
   const inp = e.target.querySelector("input"), t = inp.value.trim(); if (!t) return;
-  put(`shop/${uid()}`, { t, ts: Date.now() }); inp.value = ""; editing = false; pending = false; render();
+  addShop(t); inp.value = ""; editing = false; pending = false; render();
   setTimeout(() => document.querySelector('[data-form="add"] input')?.focus(), 0);
 });
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (CODE_RE.test(h) && h !== HOUSEHOLD){ saveCode(h); location.reload(); } });
