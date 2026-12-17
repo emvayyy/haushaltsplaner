@@ -103,6 +103,7 @@ const CAT_TASKS = [
   { id: "fut_m",  t: "Futter morgens",      icon: "🐟", due: 10 },
   { id: "fut_mi", t: "Futter mittags",      icon: "🐟", due: 15 },
   { id: "fut_a",  t: "Futter abends",       icon: "🐟", due: 20 },
+  { id: "brunnen", t: "Filter Katzenbrunnen wechseln", icon: "💧", due: 20, days: [6] },   // nur samstags
 ];
 const BAD_TASKS = [
   { id: "waschbecken", t: "Waschbecken" },
@@ -217,7 +218,7 @@ function vHeute(){
   const d = addDays(new Date(), dayOff), dk = key(d), isToday = dayOff === 0;
   const lbl = isToday ? "Heute" : dayOff === -1 ? "Gestern" : dayOff === 1 ? "Morgen" : WD_LONG[d.getDay()];
   let h = `<div class="datebar"><button data-act="day" data-n="-1">‹</button><div class="lbl">${lbl}, ${d.getDate()}.${d.getMonth()+1}.</div><button data-act="day" data-n="1">›</button></div>`;
-  h += `<div class="card"><h2>Katzen</h2>${CAT_TASKS.map(t => catRow(t, dk, isToday)).join("")}</div>`;
+  h += `<div class="card"><h2>Katzen</h2>${CAT_TASKS.filter(t => !t.days || t.days.includes(d.getDay())).map(t => catRow(t, dk, isToday)).join("")}</div>`;
 
   // Bad-Status dieser Woche
   const bo = badOwner(d), mon = key(monday(d));
