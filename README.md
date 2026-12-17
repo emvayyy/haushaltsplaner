@@ -14,3 +14,6 @@ Gemeinsamer Haushaltsplaner für zwei Personen als Web-App fürs Handy (iOS: in 
   ```json
   {"rules":{"households":{"$code":{".read":"$code.length >= 20",".write":"$code.length >= 20"}}}}
   ```
+
+## Änderungen veröffentlichen
+Vor jedem Commit `./bump.sh` ausführen. Das setzt die Version in `index.html` und `version.txt`; installierte Apps laden dann beim nächsten Öffnen automatisch neu.

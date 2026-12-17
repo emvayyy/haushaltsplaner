@@ -25,7 +25,9 @@ header h1{font-size:32px;line-height:1.1;margin:0;font-weight:750;letter-spacing
 header .sub{color:var(--mute);font-size:15px;margin-top:2px;white-space:nowrap}
 header .dnav button{width:34px;height:34px}header .dnav .ib{width:40px;height:40px;margin-left:4px}header .dnav{align-items:center}
 .ib{border:0;background:var(--card);color:var(--ink);border-radius:12px;width:40px;height:40px;display:grid;place-items:center;padding:0}
-main{padding:8px 14px calc(env(safe-area-inset-bottom) + 96px)}
+main{position:relative;padding:8px 14px calc(env(safe-area-inset-bottom) + 96px);will-change:transform}
+.ghost{position:absolute;width:100%;padding:8px 14px;pointer-events:none}
+html,body{overflow-x:hidden}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;padding:9px 0 7px;font-size:11px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button.on{color:var(--acc)}
@@ -102,9 +104,6 @@ details summary::-webkit-details-marker{display:none}
 .ing{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:var(--field);color:var(--mute);display:grid;place-items:center;padding:0;font:inherit;font-size:13px;font-weight:700}
 .ing svg{width:17px;height:17px}.ing.has{color:var(--acc);background:var(--accl)}.ing.on{outline:2px solid var(--acc)}
 .ingbox{padding:8px 0 4px 40px}
-@keyframes inr{from{opacity:.3;transform:translateX(40px)}}@keyframes inl{from{opacity:.3;transform:translateX(-40px)}}
-.in-r{animation:inr .22s ease-out}.in-l{animation:inl .22s ease-out}
-@media (prefers-reduced-motion:reduce){.in-r,.in-l{animation:none}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
 .tile{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;position:relative;border:2px solid transparent}
 .tile .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:28px}
@@ -129,11 +128,12 @@ details summary::-webkit-details-marker{display:none}
 </head>
 <body>
 <header><div class="ttl"><h1 id="title">Heute</h1><div class="sub" id="sub"></div></div><div id="hdr"></div></header>
-<main id="app"></main>
+<main id="wrap"><div id="app"></div></main>
 <nav id="nav" hidden></nav>
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
+const APP_VERSION = "20261217234309";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -625,23 +625,69 @@ document.addEventListener("submit", e => {
   addShop(t); inp.value = ""; editing = false; pending = false; render();
   setTimeout(() => document.querySelector('[data-form="add"] input')?.focus(), 0);
 });
-/* Wischen zwischen den Tabs */
+/* Wischen zwischen den Tabs, live mitlaufend */
 let sw = null;
+const wrap = document.getElementById("wrap");
+function viewHTML(v){
+  const keep = [$("title").textContent, $("sub").textContent, $("hdr").innerHTML];
+  const h = ({ heute: vHeute, haushalt: vHaushalt, essen: vEssen, einkauf: vEinkauf })[v]();
+  $("title").textContent = keep[0]; $("sub").textContent = keep[1]; $("hdr").innerHTML = keep[2];
+  return h;
+}
+function ghost(v, side){
+  const g = document.createElement("div"); g.className = "ghost"; g.style.left = side * 100 + "%";
+  g.style.top = Math.max(0, scrollY - wrap.offsetTop) + "px";
+  const sv = [dayOff, weekOff]; dayOff = 0; weekOff = 0; g.innerHTML = viewHTML(v); [dayOff, weekOff] = sv;
+  wrap.appendChild(g); return g;
+}
+function swClean(){ wrap.querySelectorAll(".ghost").forEach(g => g.remove()); wrap.style.transition = ""; wrap.style.transform = ""; }
 document.addEventListener("touchstart", e => {
-  if (e.touches.length !== 1 || drag || editing || e.target.closest(".handle,nav") || !TABS.some(([v]) => v === view)) { sw = null; return; }
-  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now() };
+  if (e.touches.length !== 1 || drag || editing || sw?.anim || e.target.closest(".handle,nav,header") || !TABS.some(([v]) => v === view)) { sw = null; return; }
+  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now(), mode: null, dx: 0 };
 }, { passive: true });
-document.addEventListener("touchend", e => {
-  if (!sw) return; const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
-  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || dt > 700) return;
-  const i = TABS.findIndex(([v]) => v === view), j = i + (dx < 0 ? 1 : -1);
-  if (j < 0 || j >= TABS.length) return;
-  view = TABS[j][0]; dayOff = 0; weekOff = 0; window.scrollTo(0, 0); render();
-  const m = $("app"); m.classList.remove("in-l","in-r"); void m.offsetWidth; m.classList.add(dx < 0 ? "in-r" : "in-l");
-}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (!sw || sw.anim) return;
+  const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+  if (!sw.mode){
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2){
+      sw.mode = "h"; sw.x = t.clientX; const i = TABS.findIndex(([v]) => v === view);
+      sw.prev = i > 0 ? TABS[i-1][0] : null; sw.next = i < TABS.length-1 ? TABS[i+1][0] : null;
+      if (sw.prev) ghost(sw.prev, -1); if (sw.next) ghost(sw.next, 1);
+    } else if (Math.abs(dy) > 10) { sw = null; return; }
+    else return;
+  }
+  e.preventDefault();
+  let d = t.clientX - sw.x;
+  if ((d > 0 && !sw.prev) || (d < 0 && !sw.next)) d *= 0.25;     // Widerstand am Rand
+  sw.dx = d; wrap.style.transform = `translateX(${d}px)`;
+}, { passive: false });
+function swEnd(){
+  if (!sw || sw.mode !== "h" || sw.anim){ if (!sw?.anim) sw = null; return; }
+  const W = wrap.clientWidth, dt = Date.now() - sw.t, d = sw.dx, s = sw;
+  const go = d < 0 ? s.next : s.prev, ok = go && (Math.abs(d) > W * 0.3 || (Math.abs(d) > 40 && dt < 300));
+  s.anim = true;
+  wrap.style.transition = "transform .25s cubic-bezier(.2,.8,.2,1)";
+  wrap.style.transform = `translateX(${ok ? (d < 0 ? -W : W) : 0}px)`;
+  setTimeout(() => {
+    if (ok){ view = go; dayOff = 0; weekOff = 0; window.scrollTo(0, 0); }
+    swClean(); sw = null; render();
+  }, 260);
+}
+document.addEventListener("touchend", swEnd);
+document.addEventListener("touchcancel", swEnd);
+
+/* Automatische Aktualisierung: iOS hält Home-Bildschirm-Apps lange im Zwischenspeicher.
+   Beim Öffnen wird version.txt frisch geladen; ist sie neuer, lädt die App sich mit neuer Adresse neu. */
+async function checkUpdate(){
+  try {
+    const v = (await (await fetch("version.txt?t=" + Date.now(), { cache: "no-store" })).text()).trim();
+    if (v && v !== APP_VERSION && LS.get("hp_tried") !== v){ LS.set("hp_tried", v); location.replace(location.pathname + "?v=" + v + location.hash); }
+  } catch {}
+}
+checkUpdate();
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (CODE_RE.test(h) && h !== HOUSEHOLD){ saveCode(h); location.reload(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", render);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ render(); checkUpdate(); } });
 setInterval(render, 60000);
 initStore();
 </script>
