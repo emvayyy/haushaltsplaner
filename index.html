@@ -7,76 +7,98 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Haushalt">
-<meta name="theme-color" content="#2f6f5e">
+<meta name="theme-color" content="#f3f3f6">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Haushaltsplaner</title>
-<meta name="claude:search" content="Gemeinsamer Haushaltsplaner für zwei Personen als Handy-Web-App. Man hakt tägliche Katzenaufgaben ab, sieht wer mit Bad putzen dran ist, plant die Hauptgerichte der Woche mit Koch und führt eine Einkaufsliste. Schlichte Karten in Grün und Creme mit Tab-Leiste unten.">
 <style>
-:root{--bg:#f4efe6;--card:#fffdf9;--ink:#2a2723;--mute:#8a8178;--line:#e6ddd0;--acc:#2f6f5e;--accl:#e2efe9;--a:#3d6fb6;--b:#c2577a;--warn:#c0612b;--warnl:#fbeadf}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;display:flex;align-items:center;gap:10px}
-header h1{font-size:22px;margin:0;flex:1}
-.iconbtn{border:0;background:var(--card);border-radius:12px;width:40px;height:40px;font-size:20px;box-shadow:0 1px 0 var(--line)}
-main{padding:0 14px calc(env(safe-area-inset-bottom) + 90px)}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:12px;color:var(--mute)}
-nav button span{display:block;font-size:22px;line-height:1.2}
-nav button.on{color:var(--acc);font-weight:600}
-.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:0 0 12px;box-shadow:0 1px 0 var(--line)}
-.card h2{font-size:15px;margin:2px 0 8px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.card h2+.row,.row:first-child{border-top:0}
-.chk{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-size:17px;color:#fff;padding:0}
-.chk.on{background:var(--acc);border-color:var(--acc)}
-.grow{flex:1;min-width:0}
-.t{font-weight:500}
-.s{font-size:13px;color:var(--mute)}
-.late .t{color:var(--warn)}
+:root,[data-theme=hell]{--bg:#f3f3f6;--card:#fff;--ink:#16181d;--mute:#6b7080;--line:#e7e8ee;--acc:#3f51d8;--accl:#eceefe;--a:#2f6fe0;--b:#d4467a;--warn:#d4542b;--warnl:#fdeee8;--ok:#1f9d6b;--field:#f6f6f9}
+[data-theme=dunkel]{--bg:#0f1115;--card:#1a1d23;--ink:#eef0f4;--mute:#959cab;--line:#2a2e37;--acc:#8a97ff;--accl:#252a45;--a:#5b95f5;--b:#f0739f;--warn:#ff8a5c;--warnl:#3a2620;--ok:#43c891;--field:#22262e}
+[data-theme=salbei]{--bg:#edf0ea;--card:#fbfcf9;--ink:#1e2922;--mute:#68766c;--line:#dde3da;--acc:#2f6f55;--accl:#dfeae3;--a:#3b67b0;--b:#be4f73;--warn:#c4582b;--warnl:#f8e6dc;--ok:#2f8a5f;--field:#f2f5f0}
+[data-theme=sand]{--bg:#f4efe8;--card:#fffcf7;--ink:#2b2520;--mute:#857a6e;--line:#e8dfd3;--acc:#b0532e;--accl:#f6e5da;--a:#33658a;--b:#b5446e;--warn:#c4381f;--warnl:#f8e1d9;--ok:#4c8a4a;--field:#f8f3ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{padding:calc(env(safe-area-inset-top) + 14px) 18px 6px;display:flex;align-items:flex-end;gap:10px}
+header .ttl{flex:1}
+header h1{font-size:32px;line-height:1.1;margin:0;font-weight:750;letter-spacing:-.02em}
+header .sub{color:var(--mute);font-size:15px;margin-top:2px}
+.ib{border:0;background:var(--card);color:var(--ink);border-radius:12px;width:40px;height:40px;display:grid;place-items:center;padding:0}
+main{padding:8px 14px calc(env(safe-area-inset-bottom) + 96px)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:9px 0 7px;font-size:11px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--acc)}
+.sec{font-size:13px;font-weight:650;color:var(--mute);margin:22px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.sec:first-child{margin-top:6px}
+.card{background:var(--card);border-radius:16px;padding:4px 14px;margin:0 0 10px}
+.card.pad{padding:14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.tap{cursor:pointer}
+.chk{flex:none;width:28px;height:28px;border-radius:9px;border:2px solid var(--line);background:var(--field);display:grid;place-items:center;padding:0;color:#fff}
+.chk svg{width:18px;height:18px;stroke-width:2.6;opacity:0}
+.chk.on{background:var(--ok);border-color:var(--ok)}.chk.on svg{opacity:1}
+.grow{flex:1}
+.t{font-weight:560}
+.s{font-size:13px;color:var(--mute);margin-top:1px}
+.late .s{color:var(--warn)}
 .late .chk{border-color:var(--warn)}
-.who{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;color:#fff;vertical-align:1px}
-.who.a{background:var(--a)}.who.b{background:var(--b)}.who.n{background:#b8afa4}
-.mine{background:var(--accl);margin:0 -14px;padding-left:14px;padding-right:14px}
-.datebar{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
-.datebar .lbl{flex:1;text-align:center;font-weight:600}
-.datebar button{border:0;background:var(--card);border-radius:10px;padding:8px 14px;font-size:16px}
-input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;width:100%}
-textarea{min-height:60px;resize:vertical}
-.btn{border:0;border-radius:10px;padding:9px 14px;background:var(--acc);color:#fff;font:inherit;font-weight:600}
-.btn.ghost{background:var(--accl);color:var(--acc)}
-.btn.small{padding:5px 10px;font-size:14px}
+.done .t{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;border:0;padding:0}
+.av.a{background:var(--a)}.av.b{background:var(--b)}.av.n{background:var(--line);color:var(--mute)}
+button.av{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
+.nm{font-weight:600}.nm.a{color:var(--a)}.nm.b{color:var(--b)}
+.mine{position:relative}
+.mine::before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+.dnav{display:flex;gap:6px}
+.dnav button{border:0;background:var(--card);color:var(--ink);border-radius:10px;width:36px;height:36px;display:grid;place-items:center;padding:0}
+.dnav button.txt{width:auto;padding:0 12px;font:inherit;font-size:14px;font-weight:600;color:var(--acc)}
+.hero{display:flex;align-items:center;gap:16px}
+.ring{--p:0;flex:none;width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring b{width:50px;height:50px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:15px}
+.hero .big{font-size:20px;font-weight:700;line-height:1.2}
+input,textarea,select{font:inherit;font-size:16px;color:inherit;border:1px solid transparent;border-radius:10px;padding:10px 12px;background:var(--field);width:100%;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+textarea{min-height:76px;resize:vertical}
+.btn{border:0;border-radius:11px;padding:10px 16px;background:var(--acc);color:#fff;font:inherit;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.soft{background:var(--accl);color:var(--acc)}
+.btn.sm{padding:7px 12px;font-size:14px}
+.btn.full{width:100%}
 .flex{display:flex;gap:8px;align-items:center}
-.seg{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
-.seg button{border:0;background:#fff;padding:6px 10px;font:inherit;font-size:14px}
-.seg button.on.a{background:var(--a);color:#fff}.seg button.on.b{background:var(--b);color:#fff}.seg button.on.n{background:#b8afa4;color:#fff}
-.banner{background:var(--warnl);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
-.score{display:flex;gap:10px}.score>div{flex:1;text-align:center;border-radius:12px;padding:8px;background:var(--bg)}
-.score b{font-size:22px;display:block}
-.done .t{text-decoration:line-through;color:var(--mute)}
-details summary{color:var(--acc);font-size:14px;cursor:pointer;margin-top:6px}
-.day{padding:10px 0;border-top:1px solid var(--line)}.day:first-of-type{border-top:0}
-.day .hd{flex-wrap:wrap;gap:6px;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:600}
-.today-mark{color:var(--acc)}
-.x{border:0;background:none;color:var(--mute);font-size:20px;padding:4px 8px}
-.pick{display:flex;gap:10px;margin-top:12px}.pick button{flex:1;padding:18px 8px;font-size:18px}
+.seg{display:flex;background:var(--field);border-radius:10px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;color:var(--mute);padding:6px 6px;font:inherit;font-size:14px;font-weight:600;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button.on.a{color:var(--a)}.seg button.on.b{color:var(--b)}
+.banner{background:var(--warnl);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+.score{display:flex;gap:10px}
+.score>div{flex:1;border-radius:12px;padding:12px;background:var(--field)}
+.score b{font-size:26px;display:block;line-height:1.1}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%}
+.meal{padding:14px 0;border-top:1px solid var(--line)}.meal:first-child{border-top:0}
+.meal .hd{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-bottom:8px}
+.meal .day{font-weight:650}.meal .day.today{color:var(--acc)}
+.mrow{display:flex;gap:8px}.mrow input[type=time]{flex:0 0 108px}
+details summary{color:var(--acc);font-size:14px;font-weight:600;cursor:pointer;margin-top:8px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.x{border:0;background:none;color:var(--mute);padding:6px;display:grid;place-items:center}
+.x svg{width:18px;height:18px}
+.pill{font-size:12px;font-weight:650;padding:2px 8px;border-radius:99px;background:var(--field);color:var(--mute);white-space:nowrap}
+.pill.warn{background:var(--warnl);color:var(--warn)}.pill.acc{background:var(--accl);color:var(--acc)}
+.pick{display:flex;gap:10px;margin-top:14px}.pick button{flex:1;padding:16px 8px;font-size:17px}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.themes button{border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left}
+.themes button.on{border-color:var(--acc)}
+.sw{display:flex;gap:4px;margin-bottom:6px}.sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
+.empty{color:var(--mute);font-size:14px;padding:14px 0}
 </style>
 </head>
 <body>
-<header><h1 id="title">Heute</h1><button class="iconbtn" id="gear" aria-label="Einstellungen">⚙︎</button></header>
+<header><div class="ttl"><h1 id="title">Heute</h1><div class="sub" id="sub"></div></div><div id="hdr"></div></header>
 <main id="app"></main>
-<nav id="nav">
-  <button data-v="heute"><span>☀︎</span>Heute</button>
-  <button data-v="bad"><span>🛁</span>Bad</button>
-  <button data-v="essen"><span>🍲</span>Essen</button>
-  <button data-v="einkauf"><span>🛒</span>Einkauf</button>
-</nav>
+<nav id="nav" hidden></nav>
 
 <script type="module">
-/* ================= KONFIGURATION =================
-   Solange FIREBASE_CONFIG null ist, läuft die App im Demo-Modus:
-   Daten bleiben nur auf diesem Gerät. Für gemeinsame Daten hier die
-   Firebase-Web-Config eintragen (Realtime Database). */
+/* ================= KONFIGURATION ================= */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -86,285 +108,390 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "999137859268",
   appId: "1:999137859268:web:c3eda38b38e9f22f1edb91"
 };
-/* Der Haushalts-Code steht NICHT im Code (Repo ist öffentlich). Er wird einmal pro Gerät
-   per Einladungslink (…/#CODE) oder Eingabe gesetzt und lokal gespeichert. */
-let HOUSEHOLD = null;
-/* ================================================= */
+/* Der Haushalts-Code steht NICHT im Code (Repo ist öffentlich). Er kommt per Einladungslink
+   (…/#CODE) oder Eingabe aufs Gerät, wird gespeichert und bleibt in der Adresse stehen,
+   damit eine zum Home-Bildschirm hinzugefügte App ihn mitbekommt. */
 
-const DEFAULTS = {
-  names: { a: "Marv", b: "Partnerin" },
-  katzenklo: { a: [1,3,5,0], b: [2,4,6] },   // 0=So, 1=Mo, ...
-  badStart: 0                                // tauscht, wer in geraden/ungeraden Wochen dran ist
-};
-const CAT_TASKS = [
-  { id: "klo",    t: "Katzenklo",           icon: "🪣", due: 20, owner: "klo" },
-  { id: "tab_m",  t: "Tablette morgens",    icon: "💊", due: 10 },
-  { id: "tab_a",  t: "Tablette abends",     icon: "💊", due: 21 },
-  { id: "fut_m",  t: "Futter morgens",      icon: "🐟", due: 10 },
-  { id: "fut_mi", t: "Futter mittags",      icon: "🐟", due: 15 },
-  { id: "fut_a",  t: "Futter abends",       icon: "🐟", due: 20 },
-  { id: "brunnen", t: "Filter Katzenbrunnen wechseln", icon: "💧", due: 20, days: [6] },   // nur samstags
+const DEFAULTS = { names: { a: "Marv", b: "Partnerin" }, katzenklo: { a: [1,3,5,0], b: [2,4,6] } };
+
+/* Tägliche Aufgaben (Heute) */
+const DAILY = [
+  { id: "klo",    t: "Katzenklo",        due: 20, owner: "klo" },
+  { id: "tab_m",  t: "Tablette morgens", due: 10 },
+  { id: "tab_a",  t: "Tablette abends",  due: 21 },
+  { id: "fut_m",  t: "Futter morgens",   due: 10 },
+  { id: "fut_mi", t: "Futter mittags",   due: 15 },
+  { id: "fut_a",  t: "Futter abends",    due: 20 },
 ];
-const BAD_TASKS = [
-  { id: "waschbecken", t: "Waschbecken" },
-  { id: "klo",         t: "Klo" },
-  { id: "dusche",      t: "Dusche" },
+/* Wiederkehrende Haushaltsaufgaben. every: [Anzahl, "w"=Wochen | "m"=Monate].
+   anchor: fester Wochentag (0=So … 6=Sa), grace: Tage Kulanz bis "überfällig", first: erstes Fälligkeitsdatum */
+const HH = [
+  { cat: "Bad",     id: "waschbecken", t: "Waschbecken putzen",            every: [1,"w"], anchor: 1, grace: 2, start: "bad" },
+  { cat: "Bad",     id: "klo",         t: "Toilette putzen",               every: [1,"w"], anchor: 1, grace: 2, start: "bad" },
+  { cat: "Bad",     id: "dusche",      t: "Dusche putzen",                 every: [1,"w"], anchor: 1, grace: 2, start: "bad" },
+  { cat: "Bad",     id: "haare",       t: "Haare aus dem Duschabfluss",    every: [1,"m"], grace: 3, start: "a", startIn: 7 },
+  { cat: "Bad",     id: "abluft",      t: "Abluftfilter reinigen",         every: [2,"m"], grace: 7, start: "b", startIn: 21 },
+  { cat: "Katzen",  id: "brunnen",     t: "Filter vom Trinkbrunnen wechseln", every: [1,"w"], anchor: 6, grace: 1, start: "a" },
+  { cat: "Katzen",  id: "streu",       t: "Katzenstreu komplett erneuern", every: [3,"w"], grace: 3, start: "b", startIn: 10 },
+  { cat: "Wohnung", id: "bett",        t: "Bett frisch beziehen",          every: [1,"m"], grace: 3, start: "a", startIn: 3 },
+  { cat: "Wohnung", id: "fenster",     t: "Fenster putzen",                every: [6,"m"], grace: 14, start: "b", first: "2027-03-15" },
 ];
+const CATS = ["Bad", "Katzen", "Wohnung"];
 const WD = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const WD_LONG = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const MON = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const THEMES = { auto: "Automatisch", hell: "Hell", dunkel: "Dunkel", salbei: "Salbei", sand: "Sand" };
 
-const LS = { get: k => { try { return localStorage.getItem(k); } catch { return mem[k] ?? null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { mem[k] = v; } } };
+const I = {
+  heute: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg>',
+  haushalt: '<svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/></svg>',
+  essen: '<svg viewBox="0 0 24 24"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11M18 3c-2.2 1.6-3.5 4.4-3.5 8H18v10"/></svg>',
+  einkauf: '<svg viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.3a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>',
+  set: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+};
+
+/* ---------- Speicher auf dem Gerät ---------- */
 const mem = {};
-{ const h = location.hash.slice(1); if (/^[a-z0-9]{20,}$/i.test(h)){ LS.set("hp_code", h); history.replaceState(null, "", location.pathname); } }
-HOUSEHOLD = FIREBASE_CONFIG ? LS.get("hp_code") : "demo";
+const LS = { get: k => { try { return localStorage.getItem(k); } catch { return mem[k] ?? null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { mem[k] = v; } } };
+const CODE_RE = /^[a-z0-9]{20,}$/i;
+const cookieCode = () => (document.cookie.match(/(?:^|; )hp_code=([a-z0-9]+)/i) || [])[1] || null;
+function saveCode(c){ LS.set("hp_code", c); document.cookie = `hp_code=${c}; max-age=63072000; path=/; SameSite=Lax`; }
+let HOUSEHOLD = null;
+{ const h = location.hash.slice(1); if (CODE_RE.test(h)) saveCode(h); }
+HOUSEHOLD = LS.get("hp_code") || cookieCode();
+if (HOUSEHOLD){ saveCode(HOUSEHOLD); if (location.hash.slice(1) !== HOUSEHOLD) history.replaceState(null, "", location.pathname + "#" + HOUSEHOLD); }
+try { navigator.storage?.persist?.(); } catch {}
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 const inviteLink = () => location.origin + location.pathname + "#" + HOUSEHOLD;
-/* ---------- Datenspeicher (Firebase oder lokal) ---------- */
-let S = {};            // gesamter gemeinsamer Zustand
-let store;
+
+/* ---------- Gemeinsame Daten (Firebase) ---------- */
+let S = {}, store = null, online = true, loaded = false;
 function setIn(obj, path, val){
   const k = path.split("/"); let o = obj;
   for (let i=0;i<k.length-1;i++){ if (typeof o[k[i]]!=="object"||o[k[i]]===null) o[k[i]]={}; o=o[k[i]]; }
   if (val===null) delete o[k.at(-1)]; else o[k.at(-1)] = val;
 }
 async function initStore(){
-  if (FIREBASE_CONFIG && !HOUSEHOLD) return renderCode();
-  if (FIREBASE_CONFIG){
+  if (!HOUSEHOLD) return render();
+  render();
+  try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
     const fdb = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
     const db = fdb.getDatabase(initializeApp(FIREBASE_CONFIG));
-    const root = fdb.ref(db, "households/" + HOUSEHOLD);
-    fdb.onValue(root, snap => { S = snap.val() || {}; render(); });
+    const base = "households/" + HOUSEHOLD;
+    fdb.onValue(fdb.ref(db, base), snap => { S = snap.val() || {}; loaded = true; render(); });
     fdb.onValue(fdb.ref(db, ".info/connected"), s => { online = !!s.val(); render(); });
-    store = { set: (p, v) => fdb.set(fdb.ref(db, "households/" + HOUSEHOLD + "/" + p), v) };
-  } else {
-    const KEY = "hp_demo_" + HOUSEHOLD;
-    S = JSON.parse(LS.get(KEY) || "{}");
-    store = { set: (p, v) => { setIn(S, p, v); LS.set(KEY, JSON.stringify(S)); render(); } };
-    render();
-  }
+    store = { set: (p, v) => fdb.set(fdb.ref(db, base + "/" + p), v) };
+  } catch (e) { online = false; render(); }
 }
-let online = true;
-const put = (p, v) => { setIn(S, p, v); store.set(p, v); };
+const put = (p, v) => { setIn(S, p, v); store?.set(p, v); };
 
 /* ---------- Hilfen ---------- */
 const cfg = () => ({ ...DEFAULTS, ...(S.settings||{}), names: { ...DEFAULTS.names, ...((S.settings||{}).names||{}) } });
 const nm = w => w ? cfg().names[w] : "–";
+const ini = w => w ? (nm(w).trim()[0] || "?").toUpperCase() : "–";
+const flip = w => w === "a" ? "b" : "a";
 const me = () => LS.get("hp_me");
 const pad = n => String(n).padStart(2,"0");
 const key = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d); };
+const today = () => key(new Date());
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const addMonths = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth()+n, 1); x.setDate(Math.min(d.getDate(), new Date(x.getFullYear(), x.getMonth()+1, 0).getDate())); return x; };
 const monday = d => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay()+6)%7));
 function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y = new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
-const esc = s => String(s??"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const whoTag = w => `<span class="who ${w||"n"}">${esc(nm(w))}</span>`;
+const diff = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
+const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const av = (w, act = "") => act ? `<button class="av ${w||"n"}" ${act} aria-label="Zuständig: ${esc(nm(w))}, tippen zum Wechseln">${esc(ini(w))}</button>` : `<span class="av ${w||"n"}">${esc(ini(w))}</span>`;
+const nameTag = w => `<span class="nm ${w||""}">${esc(nm(w))}</span>`;
 const fmtDate = k => { const d = parse(k); return `${WD[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.`; };
+const longDate = d => `${WD_LONG[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-const daysAgo = k => Math.round((parse(key(new Date())) - parse(k)) / 864e5);
-const agoTxt = n => n===0 ? "heute" : n===1 ? "gestern" : `vor ${n} Tagen`;
+const nowT = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
-function kloOwner(d){ const c = cfg().katzenklo; return c.a.includes(d.getDay()) ? "a" : c.b.includes(d.getDay()) ? "b" : null; }
-function badOwner(d){ return ((isoWeek(d) + (cfg().badStart||0)) % 2 === 0) ? "a" : "b"; }
+/* Katzenklo: feste Tage, pro Tag nachträglich tauschbar */
+function kloOwner(dk){ const o = S.kloOwner?.[dk]; if (o) return o; const c = cfg().katzenklo, wd = parse(dk).getDay(); return c.a.includes(wd) ? "a" : c.b.includes(wd) ? "b" : null; }
+const badStartOwner = () => (isoWeek(new Date()) % 2 === 0) ? "a" : "b";
+
+/* Haushaltsaufgaben: nächste Fälligkeit + Zuständigkeit */
+function nextDue(fromKey, t){
+  const from = parse(fromKey), [n, u] = t.every;
+  if (t.anchor != null) return key(addDays(monday(from), 7*n + (t.anchor+6)%7));
+  return key(u === "m" ? addMonths(from, n) : addDays(from, 7*n));
+}
+function hhState(t){
+  const st = S.hh?.[t.id] || {};
+  let due = st.next?.due, owner = st.next?.owner;
+  if (!due){
+    const old = S.bad?.[t.id]?.last;               // Daten aus Version 1 übernehmen
+    if (old) { due = nextDue(old.date, t); owner = owner || flip(old.by); }
+    else due = t.first || (t.anchor != null ? key(addDays(monday(new Date()), (t.anchor+6)%7)) : key(addDays(new Date(), t.startIn||0)));
+  }
+  if (!owner) owner = t.start === "bad" ? badStartOwner() : t.start;
+  const log = Object.entries(st.log||{}).map(([id, l]) => ({ id, ...l })).sort((x,y) => (y.date+(y.at||"")).localeCompare(x.date+(x.at||"")));
+  const last = log[0] || (S.bad?.[t.id]?.last ? { ...S.bad[t.id].last, legacy: true } : null);
+  const days = diff(due, today());
+  const late = days < -(t.grace||0);
+  return { due, owner, log, last, days, late, isDue: days <= 0 };
+}
+const everyTxt = t => { const [n,u] = t.every; return u === "w" ? (n === 1 ? (t.anchor!=null ? `jede Woche, ${WD_LONG[t.anchor]}` : "jede Woche") : `alle ${n} Wochen`) : (n === 1 ? "jeden Monat" : n === 6 ? "halbjährlich" : `alle ${n} Monate`); };
+const dueTxt = s => s.days < 0 ? `seit ${-s.days} ${-s.days===1?"Tag":"Tagen"} fällig` : s.days === 0 ? "heute fällig" : s.days === 1 ? "morgen fällig" : s.days < 14 ? `in ${s.days} Tagen` : `ab ${fmtDate(s.due)}${parse(s.due).getFullYear()!==new Date().getFullYear()?parse(s.due).getFullYear():""}`;
 
 /* ---------- Ansicht ---------- */
 let view = "heute", dayOff = 0, weekOff = 0, editing = false, pending = false;
 const openDetails = new Set();
-const $app = document.getElementById("app");
+const $ = id => document.getElementById(id);
+const TABS = [["heute","Heute"],["haushalt","Haushalt"],["essen","Essen"],["einkauf","Einkauf"]];
+
+function applyTheme(){
+  let t = LS.get("hp_theme") || "auto";
+  if (t === "auto") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dunkel" : "hell";
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+}
 
 function render(){
-  if (editing){ pending = true; return; }   // nicht neu zeichnen, während getippt wird
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  if (editing){ pending = true; return; }
+  applyTheme();
+  const nav = $("nav");
+  if (!HOUSEHOLD) return renderCode();
   if (!me()) return renderWho();
-  const titles = { heute:"Heute", bad:"Bad putzen", essen:"Essensplan", einkauf:"Einkauf", settings:"Einstellungen" };
-  document.getElementById("title").textContent = titles[view];
+  nav.hidden = false;
+  nav.innerHTML = TABS.map(([v,l]) => `<button data-tab="${v}" class="${view===v?"on":""}">${I[v]}${l}</button>`).join("");
+  $("hdr").innerHTML = `<button class="ib" data-act="settings" aria-label="Einstellungen">${I.set}</button>`;
   let h = "";
-  if (!FIREBASE_CONFIG) h += `<div class="banner">Demo-Modus: Daten werden nur auf diesem Gerät gespeichert, noch nicht geteilt.</div>`;
-  else if (!online) h += `<div class="banner">Offline: Änderungen werden synchronisiert, sobald wieder Netz da ist.</div>`;
-  h += ({ heute: vHeute, bad: vBad, essen: vEssen, einkauf: vEinkauf, settings: vSettings })[view]();
-  $app.innerHTML = h;
+  if (!online) h += `<div class="banner">Keine Verbindung. Änderungen werden übertragen, sobald wieder Netz da ist.</div>`;
+  else if (!loaded) h += `<div class="empty">Lade Daten …</div>`;
+  h += ({ heute: vHeute, haushalt: vHaushalt, essen: vEssen, einkauf: vEinkauf, settings: vSettings })[view]();
+  $("app").innerHTML = h;
 }
+function setHead(t, sub = ""){ $("title").textContent = t; $("sub").textContent = sub; }
 
 function renderCode(){
-  document.getElementById("title").textContent = "Willkommen";
-  $app.innerHTML = `<div class="card"><h2>Haushalt verbinden</h2>
-    <div class="s" style="margin-bottom:10px">Öffne den Einladungslink oder gib den Haushalts-Code ein. Du findest ihn auf dem anderen Handy unter ⚙︎ Einstellungen.</div>
-    <form class="flex" data-form="code"><input name="c" placeholder="Haushalts-Code" autocomplete="off" autocapitalize="off"><button class="btn">OK</button></form>
-    <div class="s" style="margin:16px 0 8px">Noch kein Haushalt angelegt? Nur einer von euch macht das, einmal.</div>
-    <button class="btn ghost" data-act="newHH">Neuen Haushalt anlegen</button></div>`;
+  $("nav").hidden = true; $("hdr").innerHTML = "";
+  setHead("Willkommen", "Haushaltsplaner");
+  $("app").innerHTML = `<div class="card pad"><div class="t">Mit eurem Haushalt verbinden</div>
+    <div class="s" style="margin:4px 0 12px">Öffne den Einladungslink oder gib den Haushalts-Code ein. Er steht auf dem anderen Handy unter Einstellungen.</div>
+    <form class="flex" data-form="code"><input name="c" placeholder="Haushalts-Code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">Verbinden</button></form></div>
+    <div class="sec">Noch kein Haushalt?</div>
+    <div class="card pad"><div class="s" style="margin-bottom:10px">Nur einer von euch legt den Haushalt einmalig an und schickt dem anderen den Einladungslink.</div>
+    <button class="btn soft full" data-act="newHH">Neuen Haushalt anlegen</button></div>`;
 }
-
 function renderWho(){
-  document.getElementById("title").textContent = "Willkommen";
-  $app.innerHTML = `<div class="card"><h2>Wer benutzt dieses Handy?</h2>
-    <div class="s">Damit die App weiß, wer etwas abgehakt hat. Kann später in den Einstellungen geändert werden.</div>
+  $("nav").hidden = true; $("hdr").innerHTML = "";
+  setHead("Willkommen", "Fast geschafft");
+  $("app").innerHTML = `<div class="card pad"><div class="t">Wer benutzt dieses Handy?</div>
+    <div class="s">Damit die App weiß, wer etwas abgehakt hat.</div>
     <div class="pick"><button class="btn" data-act="me" data-w="a" style="background:var(--a)">${esc(nm("a"))}</button>
     <button class="btn" data-act="me" data-w="b" style="background:var(--b)">${esc(nm("b"))}</button></div></div>`;
 }
 
-function catRow(t, dk, isToday){
+/* ----- Heute ----- */
+function dailyRow(t, dk, isToday){
   const c = S.checks?.[dk]?.[t.id];
-  const owner = t.owner === "klo" ? kloOwner(parse(dk)) : null;
-  const late = !c && (daysAgo(dk) > 0 || (isToday && new Date().getHours() >= t.due));
-  const mine = !c && owner && owner === me();
-  let sub = c ? `✓ ${esc(nm(c.by))} um ${c.at}` : owner ? `zuständig: ${whoTag(owner)}` : `wer zuerst kann`;
-  if (late) sub += " · überfällig";
+  const owner = t.owner === "klo" ? kloOwner(dk) : null;
+  const late = !c && (diff(today(), dk) > 0 || (isToday && new Date().getHours() >= t.due));
+  const mine = !c && owner === me();
+  const sub = c ? `${nameTag(c.by)} um ${c.at}` : owner ? `${nameTag(owner)} ist dran${late?" · überfällig":""}` : (late ? "überfällig" : `bis ${t.due}:00 Uhr`);
   return `<div class="row ${c?"done":""} ${late?"late":""} ${mine?"mine":""}">
-    <button class="chk ${c?"on":""}" data-act="cat" data-d="${dk}" data-id="${t.id}">${c?"✓":""}</button>
-    <div class="grow"><div class="t">${t.icon} ${t.t}</div><div class="s">${sub}</div></div></div>`;
+    <button class="chk ${c?"on":""}" data-act="daily" data-d="${dk}" data-id="${t.id}" aria-label="${esc(t.t)} abhaken">${I.check}</button>
+    <div class="grow"><div class="t">${t.t}</div><div class="s">${sub}</div></div>
+    ${owner ? av(owner, `data-act="kloSwap" data-d="${dk}"`) : ""}</div>`;
 }
-
+function hhRow(t, s){
+  const mine = s.isDue && s.owner === me();
+  const sub = s.isDue ? `${dueTxt(s)}${s.last ? ` · zuletzt ${fmtDate(s.last.date)}` : ""}` : `${dueTxt(s)} · ${everyTxt(t)}`;
+  return `<div class="row ${s.late?"late":""} ${mine?"mine":""}">
+    <button class="chk" data-act="hhDone" data-id="${t.id}" aria-label="${esc(t.t)} erledigt">${I.check}</button>
+    <div class="grow"><div class="t">${t.t}</div><div class="s">${sub}</div></div>
+    ${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>`;
+}
 function vHeute(){
   const d = addDays(new Date(), dayOff), dk = key(d), isToday = dayOff === 0;
-  const lbl = isToday ? "Heute" : dayOff === -1 ? "Gestern" : dayOff === 1 ? "Morgen" : WD_LONG[d.getDay()];
-  let h = `<div class="datebar"><button data-act="day" data-n="-1">‹</button><div class="lbl">${lbl}, ${d.getDate()}.${d.getMonth()+1}.</div><button data-act="day" data-n="1">›</button></div>`;
-  h += `<div class="card"><h2>Katzen</h2>${CAT_TASKS.filter(t => !t.days || t.days.includes(d.getDay())).map(t => catRow(t, dk, isToday)).join("")}</div>`;
-
-  // Bad-Status dieser Woche
-  const bo = badOwner(d), mon = key(monday(d));
-  const doneBad = BAD_TASKS.filter(t => (S.bad?.[t.id]?.last?.date || "") >= mon).length;
-  h += `<div class="card"><h2>Bad diese Woche</h2><div class="row ${doneBad<3 && d.getDay()!==1 && d.getDay()!==2 && bo===me()?"mine":""}" data-act="go" data-v="bad">
-    <div class="grow"><div class="t">${doneBad===3?"✓ Alles erledigt":`${doneBad} von 3 erledigt`}</div><div class="s">dran: ${whoTag(bo)}</div></div><div>›</div></div></div>`;
-
-  // Essen heute
+  setHead(isToday ? "Heute" : dayOff === -1 ? "Gestern" : dayOff === 1 ? "Morgen" : WD_LONG[d.getDay()], longDate(d));
+  const doneN = DAILY.filter(t => S.checks?.[dk]?.[t.id]).length;
+  const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length
+    + (isToday ? HH.filter(t => { const s = hhState(t); return s.isDue && s.owner === me(); }).length : 0);
+  let h = `<div class="card pad"><div class="hero"><div class="ring" style="--p:${Math.round(doneN/DAILY.length*100)}"><b>${doneN}/${DAILY.length}</b></div>
+    <div class="grow"><div class="big">${doneN === DAILY.length ? "Alles für heute erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe wartet":"Aufgaben warten"} auf dich` : "Für dich ist gerade nichts offen"}</div>
+    <div class="s">tägliche Katzenaufgaben</div></div>
+    <div class="dnav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${I.left}</button>${!isToday?`<button class="txt" data-act="day" data-n="0">Heute</button>`:""}<button data-act="day" data-n="1" aria-label="Nächster Tag">${I.right}</button></div></div></div>`;
+  h += `<div class="sec">Katzen</div><div class="card">${DAILY.map(t => dailyRow(t, dk, isToday)).join("")}</div>`;
+  if (isToday){
+    const due = HH.map(t => [t, hhState(t)]).filter(([,s]) => s.isDue).sort((x,y) => x[1].days - y[1].days);
+    h += `<div class="sec">Im Haushalt fällig<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span></div>`;
+    h += `<div class="card">${due.length ? due.map(([t,s]) => hhRow(t, s)).join("") : `<div class="empty">Nichts fällig. Als Nächstes: ${(() => { const n = HH.map(t => [t, hhState(t)]).sort((x,y) => x[1].days - y[1].days)[0]; return `${esc(n[0].t)}, ${dueTxt(n[1])}`; })()}</div>`}</div>`;
+  }
   const wk = key(monday(d)), idx = (d.getDay()+6)%7, m = S.meals?.[wk]?.days?.[idx];
-  h += `<div class="card"><h2>Essen ${isToday?"heute":"an diesem Tag"}</h2><div class="row" data-act="go" data-v="essen">
-    <div class="grow"><div class="t">${m?.dish ? esc(m.dish) : "Noch nichts geplant"}</div>${m?.cook?`<div class="s">kocht: ${whoTag(m.cook)}</div>`:""}</div><div>›</div></div></div>`;
-
-  // Wer hat diese Woche was erledigt
-  const cnt = { a:0, b:0 };
-  for (let i=0;i<7;i++){ const dd = key(addDays(monday(d), i)); Object.values(S.checks?.[dd]||{}).forEach(c => { if (cnt[c.by]!=null) cnt[c.by]++; }); }
-  BAD_TASKS.forEach(t => Object.values(S.bad?.[t.id]?.log||{}).forEach(l => { if (l.date >= mon && l.date <= key(addDays(monday(d),6)) && cnt[l.by]!=null) cnt[l.by]++; }));
-  h += `<div class="card"><h2>Erledigt diese Woche</h2><div class="score">
-    <div><b style="color:var(--a)">${cnt.a}</b>${esc(nm("a"))}</div><div><b style="color:var(--b)">${cnt.b}</b>${esc(nm("b"))}</div></div></div>`;
+  h += `<div class="sec">Essen</div><div class="card"><div class="row tap" data-tab="essen">
+    <div class="grow"><div class="t">${m?.dish ? esc(m.dish) : "Noch nichts geplant"}</div>${m?.cook || m?.time ? `<div class="s">${m.time ? `${esc(m.time)} Uhr` : ""}${m.time && m.cook ? " · " : ""}${m.cook ? `kocht ${nameTag(m.cook)}` : ""}</div>` : ""}</div>
+    ${m?.cook ? av(m.cook) : ""}<span style="color:var(--mute)">${I.right}</span></div></div>`;
+  const cnt = { a:0, b:0 }, mon = monday(d), end = key(addDays(mon,6)), monK = key(mon);
+  for (let i=0;i<7;i++) Object.values(S.checks?.[key(addDays(mon,i))]||{}).forEach(c => { if (c.by in cnt) cnt[c.by]++; });
+  HH.forEach(t => Object.values(S.hh?.[t.id]?.log||{}).forEach(l => { if (l.date >= monK && l.date <= end && l.by in cnt) cnt[l.by]++; }));
+  const tot = Math.max(1, cnt.a + cnt.b);
+  h += `<div class="sec">Diese Woche erledigt</div><div class="card pad"><div class="score">${["a","b"].map(w => `<div><b class="nm ${w}">${cnt[w]}</b><span class="s">${esc(nm(w))}</span><div class="bar"><i style="width:${cnt[w]/tot*100}%;background:var(--${w})"></i></div></div>`).join("")}</div></div>`;
   return h;
 }
 
-function vBad(){
-  const now = new Date(), mon = key(monday(now)), bo = badOwner(now), next = badOwner(addDays(now,7));
-  const lateWeek = ((now.getDay()+6)%7) >= 2;   // ab Mittwoch
-  let h = `<div class="card"><h2>Diese Woche (KW ${isoWeek(now)})</h2><div class="s" style="margin-bottom:4px">Dran: ${whoTag(bo)} · nächste Woche: ${whoTag(next)}<br>Am besten Montag oder Dienstag erledigen.</div>`;
-  BAD_TASKS.forEach(t => {
-    const last = S.bad?.[t.id]?.last, doneW = last && last.date >= mon;
-    const late = !doneW && lateWeek;
-    h += `<div class="row ${doneW?"done":""} ${late?"late":""} ${!doneW&&bo===me()?"mine":""}">
-      <button class="chk ${doneW?"on":""}" data-act="bad" data-id="${t.id}">${doneW?"✓":""}</button>
-      <div class="grow"><div class="t">${t.t}</div><div class="s">${last ? `zuletzt ${agoTxt(daysAgo(last.date))} (${fmtDate(last.date)}) von ${whoTag(last.by)}` : "noch nie eingetragen"}${late?" · überfällig":""}</div></div></div>`;
+/* ----- Haushalt ----- */
+function vHaushalt(){
+  setHead("Haushalt", "Wiederkehrende Aufgaben");
+  let h = "";
+  CATS.forEach(cat => {
+    const items = HH.filter(t => t.cat === cat).map(t => [t, hhState(t)]).sort((x,y) => x[1].days - y[1].days);
+    h += `<div class="sec">${cat}</div><div class="card">`;
+    items.forEach(([t, s]) => {
+      const open = openDetails.has("hh-" + t.id);
+      h += `<div class="row ${s.late?"late":""} ${s.isDue && s.owner===me()?"mine":""}">
+        <button class="chk" data-act="hhDone" data-id="${t.id}" aria-label="${esc(t.t)} erledigt">${I.check}</button>
+        <div class="grow tap" data-act="hhOpen" data-id="${t.id}"><div class="t">${t.t}</div>
+          <div class="s">${dueTxt(s)} · ${everyTxt(t)}</div>
+          ${s.last ? `<div class="s">Zuletzt ${fmtDate(s.last.date)} von ${nameTag(s.last.by)}</div>` : ""}</div>
+        ${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>`;
+      if (open){
+        h += `<div style="padding:0 0 12px 40px"><div class="flex" style="margin-bottom:10px"><span class="s grow">Nächstes Mal fällig am</span><input type="date" value="${s.due}" data-hhdue="${t.id}" style="width:auto" aria-label="Fälligkeitsdatum"></div><div class="s" style="margin-bottom:4px">Verlauf (tippe auf einen Namen, um ihn zu ändern)</div>`;
+        h += s.log.length ? s.log.slice(0,6).map(l => `<div class="flex" style="padding:4px 0"><span class="grow s">${fmtDate(l.date)}${l.at?`, ${l.at}`:""}</span>
+            ${av(l.by, `data-act="hhBy" data-id="${t.id}" data-l="${l.id}"`)}<button class="x" data-act="hhUndo" data-id="${t.id}" data-l="${l.id}" aria-label="Eintrag löschen">${I.x}</button></div>`).join("")
+          : `<div class="s">Noch nichts eingetragen.</div>`;
+        h += `</div>`;
+      }
+    });
+    h += `</div>`;
   });
-  h += `</div>`;
-  const log = [];
-  BAD_TASKS.forEach(t => Object.values(S.bad?.[t.id]?.log||{}).forEach(l => log.push({ ...l, t: t.t })));
-  log.sort((x,y) => y.date.localeCompare(x.date) || (y.at||"").localeCompare(x.at||""));
-  if (log.length) h += `<div class="card"><h2>Verlauf</h2>${log.slice(0,15).map(l => `<div class="row"><div class="grow"><div class="t">${l.t}</div><div class="s">${fmtDate(l.date)}</div></div>${whoTag(l.by)}</div>`).join("")}</div>`;
+  h += `<div class="s" style="margin:4px 4px 0">Der Kreis rechts zeigt, wer als Nächstes dran ist. Tippe darauf, um die Zuständigkeit zu tauschen. Nach dem Abhaken wechselt sie automatisch.</div>`;
   return h;
 }
 
+/* ----- Essen ----- */
 function vEssen(){
-  const mon = addDays(monday(new Date()), 7*weekOff), wk = key(mon), W = S.meals?.[wk] || {};
+  const mon = addDays(monday(new Date()), 7*weekOff), wk = key(mon), W = S.meals?.[wk] || {}, sun = addDays(mon,6);
   const lbl = weekOff===0 ? "Diese Woche" : weekOff===1 ? "Nächste Woche" : weekOff===-1 ? "Letzte Woche" : `KW ${isoWeek(mon)}`;
-  let h = `<div class="datebar"><button data-act="week" data-n="-1">‹</button><div class="lbl">${lbl}<div class="s">${mon.getDate()}.${mon.getMonth()+1}. – ${addDays(mon,6).getDate()}.${addDays(mon,6).getMonth()+1}.</div></div><button data-act="week" data-n="1">›</button></div>`;
-  h += `<div class="card"><h2>Wocheneinkauf</h2><div class="flex"><select data-field="meals/${wk}/shopDay">
-    <option value="">Tag wählen…</option>${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${String(W.shopDay)===String(i)?"selected":""}>${WD_LONG[(i+1)%7]}, ${addDays(mon,i).getDate()}.${addDays(mon,i).getMonth()+1}.</option>`).join("")}</select></div>
-    <div class="s" style="margin-top:6px">Zutaten aus dem Plan lassen sich pro Tag auf die Einkaufsliste setzen.</div></div>`;
-  h += `<div class="card"><h2>Hauptgerichte</h2>`;
+  setHead("Essensplan", `${lbl} · ${mon.getDate()}.${mon.getMonth()+1}. bis ${sun.getDate()}.${sun.getMonth()+1}.`);
+  let h = `<div class="flex" style="justify-content:space-between;margin-bottom:10px"><div class="dnav"><button data-act="week" data-n="-1" aria-label="Vorherige Woche">${I.left}</button>${weekOff?`<button class="txt" data-act="week" data-n="0">Diese Woche</button>`:""}<button data-act="week" data-n="1" aria-label="Nächste Woche">${I.right}</button></div></div>`;
+  h += `<div class="card pad"><div class="t" style="margin-bottom:8px">Wocheneinkauf</div><select data-field="meals/${wk}/shopDay" aria-label="Tag des Wocheneinkaufs">
+    <option value="">Tag wählen …</option>${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${String(W.shopDay)===String(i)?"selected":""}>${WD_LONG[(i+1)%7]}, ${addDays(mon,i).getDate()}.${addDays(mon,i).getMonth()+1}.</option>`).join("")}</select></div>`;
+  h += `<div class="sec">Hauptgerichte</div><div class="card">`;
   for (let i=0;i<7;i++){
-    const d = addDays(mon,i), m = W.days?.[i] || {}, isT = key(d) === key(new Date());
-    h += `<div class="day"><div class="hd"><span class="${isT?"today-mark":""}">${WD_LONG[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.${isT?" · heute":""}</span>
-      <div class="seg">${["a","b","n"].map(w => `<button class="${w} ${(m.cook||"n")===w?"on":""}" data-act="cook" data-wk="${wk}" data-i="${i}" data-w="${w}">${w==="n"?"–":esc(nm(w))}</button>`).join("")}</div></div>
-      <input placeholder="Gericht…" value="${esc(m.dish)}" data-field="meals/${wk}/days/${i}/dish">
-      <details data-k="${wk}-${i}" ${openDetails.has(wk+"-"+i)?"open":""}><summary>Zutaten${m.ingr?` (${m.ingr.split("\n").filter(Boolean).length})`:""}</summary>
-        <textarea placeholder="Eine Zutat pro Zeile" data-field="meals/${wk}/days/${i}/ingr">${esc(m.ingr)}</textarea>
-        <button class="btn ghost small" data-act="toList" data-wk="${wk}" data-i="${i}" style="margin-top:6px">→ Auf die Einkaufsliste</button></details></div>`;
+    const d = addDays(mon,i), m = W.days?.[i] || {}, isT = key(d) === today(), k = `${wk}-${i}`;
+    const n = (m.ingr||"").split("\n").filter(s => s.trim()).length;
+    h += `<div class="meal"><div class="hd"><span class="day ${isT?"today":""}">${WD_LONG[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.${isT?" · heute":""}</span>
+      <div class="seg">${["a","b","n"].map(w => `<button class="${w} ${(m.cook||"n")===w?"on":""}" data-act="cook" data-wk="${wk}" data-i="${i}" data-w="${w}">${w==="n"?"offen":esc(nm(w))}</button>`).join("")}</div></div>
+      <div class="mrow"><input placeholder="Gericht" value="${esc(m.dish)}" data-field="meals/${wk}/days/${i}/dish" aria-label="Gericht"><input type="time" value="${esc(m.time)}" data-field="meals/${wk}/days/${i}/time" aria-label="Uhrzeit"></div>
+      <details data-k="${k}" ${openDetails.has(k)?"open":""}><summary>Zutaten${n?` (${n})`:""}</summary>
+        <textarea placeholder="Eine Zutat pro Zeile" data-field="meals/${wk}/days/${i}/ingr" style="margin-top:8px">${esc(m.ingr)}</textarea>
+        <button class="btn soft sm" data-act="toList" data-wk="${wk}" data-i="${i}" style="margin-top:8px">${I.plus}Auf die Einkaufsliste</button></details></div>`;
   }
   return h + `</div>`;
 }
 
+/* ----- Einkauf ----- */
 function vEinkauf(){
   const items = Object.entries(S.shop||{}).map(([id,v]) => ({ id, ...v }));
   const open = items.filter(i => !i.done).sort((a,b) => a.ts - b.ts), done = items.filter(i => i.done).sort((a,b) => b.doneTs - a.doneTs);
-  let h = `<div class="card"><form class="flex" data-form="add"><input name="t" placeholder="Was fehlt?" autocomplete="off" enterkeyhint="done"><button class="btn">+</button></form></div>`;
-  h += `<div class="card"><h2>Einkaufsliste (${open.length})</h2>${open.length ? "" : `<div class="s">Alles da.</div>`}${open.map(i => `<div class="row">
-      <button class="chk" data-act="shop" data-id="${i.id}"></button><div class="grow"><div class="t">${esc(i.t)}</div>${i.src?`<div class="s">${esc(i.src)}</div>`:""}</div>
-      <button class="x" data-act="del" data-id="${i.id}">×</button></div>`).join("")}</div>`;
-  if (done.length) h += `<div class="card"><h2>Im Wagen (${done.length})</h2>${done.map(i => `<div class="row done">
-      <button class="chk on" data-act="shop" data-id="${i.id}">✓</button><div class="grow"><div class="t">${esc(i.t)}</div></div></div>`).join("")}
-      <button class="btn ghost" data-act="clear" style="width:100%;margin-top:8px">Gekaufte entfernen</button></div>`;
+  setHead("Einkauf", open.length ? `${open.length} ${open.length===1?"Sache":"Sachen"} auf der Liste` : "Alles da");
+  let h = `<form class="flex" data-form="add" style="margin-bottom:6px"><input name="t" placeholder="Was fehlt?" autocomplete="off" enterkeyhint="done" aria-label="Neuer Eintrag"><button class="btn" aria-label="Hinzufügen">${I.plus}</button></form>`;
+  h += `<div class="sec">Einkaufsliste</div><div class="card">${open.length ? "" : `<div class="empty">Die Liste ist leer.</div>`}${open.map(i => `<div class="row">
+      <button class="chk" data-act="shop" data-id="${i.id}" aria-label="${esc(i.t)} abhaken">${I.check}</button><div class="grow"><div class="t">${esc(i.t)}</div>${i.src?`<div class="s">für ${esc(i.src)}</div>`:""}</div>
+      <button class="x" data-act="del" data-id="${i.id}" aria-label="${esc(i.t)} löschen">${I.x}</button></div>`).join("")}</div>`;
+  if (done.length) h += `<div class="sec">Im Wagen<span class="pill">${done.length}</span></div><div class="card">${done.map(i => `<div class="row done">
+      <button class="chk on" data-act="shop" data-id="${i.id}" aria-label="${esc(i.t)} wieder auf die Liste">${I.check}</button><div class="grow"><div class="t">${esc(i.t)}</div></div></div>`).join("")}</div>
+      <button class="btn soft full" data-act="clear">Gekaufte entfernen</button>`;
   return h;
 }
 
+/* ----- Einstellungen ----- */
 function vSettings(){
-  const c = cfg();
+  setHead("Einstellungen");
+  const c = cfg(), th = LS.get("hp_theme") || "auto";
   const days = w => [1,2,3,4,5,6,0].map(i => `<button class="${c.katzenklo[w].includes(i)?"on "+w:""}" data-act="klo" data-w="${w}" data-d="${i}">${WD[i]}</button>`).join("");
-  const share = FIREBASE_CONFIG ? `<div class="card"><h2>Haushalt teilen</h2>
-      <div class="s" style="margin-bottom:8px">Diesen Link auf dem anderen Handy in Safari öffnen, dann „Zum Home-Bildschirm“. Oder dort den Code eingeben.</div>
-      <input readonly value="${esc(inviteLink())}" style="font-size:13px"><div class="flex" style="margin-top:8px"><button class="btn ghost small" data-act="copy">Link kopieren</button><span class="s">Code: ${esc(HOUSEHOLD)}</span></div></div>` : "";
-  return share + `<div class="card"><h2>Namen</h2>
-      <div class="flex" style="margin-bottom:8px"><span class="who a">1</span><input value="${esc(c.names.a)}" data-field="settings/names/a"></div>
-      <div class="flex"><span class="who b">2</span><input value="${esc(c.names.b)}" data-field="settings/names/b"></div></div>
-    <div class="card"><h2>Dieses Handy gehört</h2><div class="seg">${["a","b"].map(w => `<button class="${me()===w?"on "+w:""}" data-act="me" data-w="${w}" style="flex:1">${esc(nm(w))}</button>`).join("")}</div></div>
-    <div class="card"><h2>Katzenklo-Tage</h2>
-      <div class="s">${esc(nm("a"))}</div><div class="seg" style="margin:4px 0 10px">${days("a")}</div>
-      <div class="s">${esc(nm("b"))}</div><div class="seg" style="margin-top:4px">${days("b")}</div></div>
-    <div class="card"><h2>Bad-Wechsel</h2><div class="s" style="margin-bottom:8px">Diese Woche ist ${whoTag(badOwner(new Date()))} dran.</div>
-      <button class="btn ghost" data-act="swapBad">Reihenfolge tauschen</button></div>`;
+  const sw = { auto:["#f3f3f6","#0f1115","#3f51d8"], hell:["#f3f3f6","#fff","#3f51d8"], dunkel:["#0f1115","#1a1d23","#8a97ff"], salbei:["#edf0ea","#fbfcf9","#2f6f55"], sand:["#f4efe8","#fffcf7","#b0532e"] };
+  return `<div class="sec">Darstellung auf diesem Handy</div><div class="card pad"><div class="themes">${Object.entries(THEMES).map(([k,l]) => `<button class="${th===k?"on":""}" data-act="theme" data-t="${k}"><div class="sw">${sw[k].map(x => `<i style="background:${x}"></i>`).join("")}</div>${l}</button>`).join("")}</div></div>
+    <div class="sec">Namen</div><div class="card pad">
+      <div class="flex" style="margin-bottom:8px">${av("a")}<input value="${esc(c.names.a)}" data-field="settings/names/a" aria-label="Name 1"></div>
+      <div class="flex">${av("b")}<input value="${esc(c.names.b)}" data-field="settings/names/b" aria-label="Name 2"></div></div>
+    <div class="sec">Dieses Handy gehört</div><div class="card pad"><div class="seg">${["a","b"].map(w => `<button class="${me()===w?"on "+w:""}" data-act="me" data-w="${w}">${esc(nm(w))}</button>`).join("")}</div></div>
+    <div class="sec">Katzenklo-Tage</div><div class="card pad">
+      <div class="s">${esc(nm("a"))}</div><div class="seg" style="margin:6px 0 12px">${days("a")}</div>
+      <div class="s">${esc(nm("b"))}</div><div class="seg" style="margin-top:6px">${days("b")}</div>
+      <div class="s" style="margin-top:10px">Einzelne Tage tauschst du direkt unter „Heute“ über den Kreis neben dem Katzenklo.</div></div>
+    <div class="sec">Haushalt teilen</div><div class="card pad">
+      <div class="s" style="margin-bottom:8px">Diesen Link auf dem anderen Handy öffnen (iPhone: in Safari), dann zum Home-Bildschirm hinzufügen.</div>
+      <input readonly value="${esc(inviteLink())}" style="font-size:13px" aria-label="Einladungslink">
+      <div class="flex" style="margin-top:10px"><button class="btn soft sm" data-act="copy">Link kopieren</button><span class="s grow" style="text-align:right">Code: ${esc(HOUSEHOLD)}</span></div></div>`;
 }
 
 /* ---------- Aktionen ---------- */
-const nowT = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function hhDone(id){
+  const t = HH.find(x => x.id === id), s = hhState(t), lid = uid();
+  put(`hh/${id}/log/${lid}`, { date: today(), at: nowT(), by: me(), owner: s.owner, prev: { due: s.due, owner: s.owner } });
+  put(`hh/${id}/next`, { due: nextDue(today(), t), owner: flip(s.owner) });
+}
+function hhUndo(id, lid){
+  const t = HH.find(x => x.id === id), s = hhState(t), l = S.hh?.[id]?.log?.[lid]; if (!l) return;
+  if (s.log[0]?.id === lid && l.prev) put(`hh/${id}/next`, l.prev);
+  put(`hh/${id}/log/${lid}`, null);
+}
 document.addEventListener("click", e => {
-  const n = e.target.closest("[data-act],#gear,#nav button"); if (!n) return;
-  if (n.id === "gear"){ view = view === "settings" ? "heute" : "settings"; return render(); }
-  if (n.parentElement?.id === "nav"){ view = n.dataset.v; dayOff = 0; weekOff = 0; window.scrollTo(0,0); return render(); }
-  const a = n.dataset.act, today = key(new Date());
-  if (a === "me"){ LS.set("hp_me", n.dataset.w); render(); }
-  else if (a === "go"){ view = n.dataset.v; window.scrollTo(0,0); render(); }
-  else if (a === "day"){ dayOff += +n.dataset.n; render(); }
-  else if (a === "week"){ weekOff += +n.dataset.n; render(); }
-  else if (a === "cat"){ const p = `checks/${n.dataset.d}/${n.dataset.id}`; put(p, S.checks?.[n.dataset.d]?.[n.dataset.id] ? null : { by: me(), at: nowT() }); render(); }
-  else if (a === "bad"){
-    const id = n.dataset.id, B = S.bad?.[id] || {}, mon = key(monday(new Date()));
-    if (B.last && B.last.date >= mon){       // rückgängig: Eintrag dieser Woche entfernen
-      const log = { ...(B.log||{}) }; delete log[B.last.id];
-      const prev = Object.entries(log).map(([k,v]) => ({ id:k, ...v })).sort((x,y) => y.date.localeCompare(x.date))[0] || null;
-      put(`bad/${id}`, { log, last: prev });
-    } else { const lid = uid(); put(`bad/${id}/log/${lid}`, { date: today, by: me(), at: nowT() }); put(`bad/${id}/last`, { id: lid, date: today, by: me() }); }
-    render();
-  }
-  else if (a === "cook"){ put(`meals/${n.dataset.wk}/days/${n.dataset.i}/cook`, n.dataset.w === "n" ? null : n.dataset.w); render(); }
+  const n = e.target.closest("[data-act],[data-tab]"); if (!n) return;
+  if (n.dataset.tab){ view = n.dataset.tab; dayOff = 0; weekOff = 0; window.scrollTo(0,0); return render(); }
+  const a = n.dataset.act, d = n.dataset;
+  if (a === "settings"){ view = view === "settings" ? "heute" : "settings"; window.scrollTo(0,0); }
+  else if (a === "me") LS.set("hp_me", d.w);
+  else if (a === "theme") LS.set("hp_theme", d.t);
+  else if (a === "day") dayOff = +d.n === 0 ? 0 : dayOff + +d.n;
+  else if (a === "week") weekOff = +d.n === 0 ? 0 : weekOff + +d.n;
+  else if (a === "daily") put(`checks/${d.d}/${d.id}`, S.checks?.[d.d]?.[d.id] ? null : { by: me(), at: nowT() });
+  else if (a === "kloSwap") put(`kloOwner/${d.d}`, flip(kloOwner(d.d) || "b"));
+  else if (a === "hhDone") hhDone(d.id);
+  else if (a === "hhOwner"){ const t = HH.find(x => x.id === d.id), s = hhState(t); put(`hh/${d.id}/next`, { due: s.due, owner: flip(s.owner) }); }
+  else if (a === "hhOpen"){ const k = "hh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
+  else if (a === "hhBy"){ const l = S.hh?.[d.id]?.log?.[d.l]; if (l) put(`hh/${d.id}/log/${d.l}/by`, flip(l.by)); }
+  else if (a === "hhUndo") hhUndo(d.id, d.l);
+  else if (a === "cook") put(`meals/${d.wk}/days/${d.i}/cook`, d.w === "n" ? null : d.w);
   else if (a === "toList"){
-    const m = S.meals?.[n.dataset.wk]?.days?.[n.dataset.i]; const lines = (m?.ingr||"").split("\n").map(s => s.trim()).filter(Boolean);
+    const m = S.meals?.[d.wk]?.days?.[d.i]; const lines = (m?.ingr||"").split("\n").map(s => s.trim()).filter(Boolean);
     const have = new Set(Object.values(S.shop||{}).filter(i => !i.done).map(i => i.t.toLowerCase()));
     let added = 0; lines.forEach(t => { if (!have.has(t.toLowerCase())){ put(`shop/${uid()}`, { t, ts: Date.now(), src: m.dish || "" }); added++; } });
-    n.textContent = added ? `✓ ${added} hinzugefügt` : "Schon alles auf der Liste";
+    n.textContent = added ? `${added} hinzugefügt` : "Schon alles auf der Liste"; return;
   }
-  else if (a === "shop"){ const i = S.shop?.[n.dataset.id]; if (i) put(`shop/${n.dataset.id}`, { ...i, done: !i.done, doneTs: Date.now() }); render(); }
-  else if (a === "del"){ put(`shop/${n.dataset.id}`, null); render(); }
-  else if (a === "clear"){ Object.entries(S.shop||{}).forEach(([id,i]) => { if (i.done) put(`shop/${id}`, null); }); render(); }
+  else if (a === "shop"){ const i = S.shop?.[d.id]; if (i) put(`shop/${d.id}`, { ...i, done: !i.done, doneTs: Date.now() }); }
+  else if (a === "del") put(`shop/${d.id}`, null);
+  else if (a === "clear") Object.entries(S.shop||{}).forEach(([id,i]) => { if (i.done) put(`shop/${id}`, null); });
   else if (a === "klo"){
-    const c = cfg().katzenklo, w = n.dataset.w, o = w === "a" ? "b" : "a", d = +n.dataset.d;
-    const nw = { a:[...c.a], b:[...c.b] };
-    if (nw[w].includes(d)) nw[w] = nw[w].filter(x => x !== d); else { nw[w].push(d); nw[o] = nw[o].filter(x => x !== d); }
-    put("settings/katzenklo", nw); render();
+    const c = cfg().katzenklo, w = d.w, o = flip(w), wd = +d.d, nw = { a:[...c.a], b:[...c.b] };
+    if (nw[w].includes(wd)) nw[w] = nw[w].filter(x => x !== wd); else { nw[w].push(wd); nw[o] = nw[o].filter(x => x !== wd); }
+    put("settings/katzenklo", nw);
   }
-  else if (a === "newHH"){ LS.set("hp_code", newCode()); location.reload(); }
-  else if (a === "copy"){ navigator.clipboard?.writeText(inviteLink()).then(() => n.textContent = "✓ Kopiert", () => {}); }
-  else if (a === "swapBad"){ put("settings/badStart", (cfg().badStart + 1) % 2); render(); }
+  else if (a === "newHH"){ saveCode(newCode()); location.replace(location.pathname); return; }
+  else if (a === "copy"){ navigator.clipboard?.writeText(inviteLink()).then(() => n.textContent = "Kopiert", () => {}); return; }
+  render();
 });
 document.addEventListener("focusin", e => { if (e.target.matches("input:not([readonly]),textarea")) editing = true; });
 document.addEventListener("focusout", e => { if (e.target.matches("input,textarea")){ editing = false; if (pending){ pending = false; setTimeout(render, 400); } } });
 document.addEventListener("toggle", e => { const k = e.target.dataset?.k; if (k) e.target.open ? openDetails.add(k) : openDetails.delete(k); }, true);
 document.addEventListener("change", e => {
+  const hd = e.target.dataset.hhdue;
+  if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
   const f = e.target.dataset.field; if (!f) return;
   const v = e.target.value.trim(); put(f, v === "" ? null : (f.endsWith("shopDay") ? +v : v));
 });
 document.addEventListener("submit", e => {
   e.preventDefault();
-  if (e.target.dataset.form === "code"){ const c = e.target.c.value.trim().split("#").pop(); if (/^[a-z0-9]{20,}$/i.test(c)){ LS.set("hp_code", c); location.reload(); } else e.target.c.style.borderColor = "var(--warn)"; return; } const inp = e.target.querySelector("input"), t = inp.value.trim(); if (!t) return;
+  if (e.target.dataset.form === "code"){ const c = e.target.c.value.trim().split("#").pop(); if (CODE_RE.test(c)){ saveCode(c); location.replace(location.pathname + "#" + c); location.reload(); } else e.target.c.style.borderColor = "var(--warn)"; return; }
+  const inp = e.target.querySelector("input"), t = inp.value.trim(); if (!t) return;
   put(`shop/${uid()}`, { t, ts: Date.now() }); inp.value = ""; editing = false; pending = false; render();
   setTimeout(() => document.querySelector('[data-form="add"] input')?.focus(), 0);
 });
-addEventListener("hashchange", () => { if (/^#[a-z0-9]{20,}$/i.test(location.hash)) location.reload(); });
-setInterval(render, 60000);   // "überfällig" aktuell halten
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (CODE_RE.test(h) && h !== HOUSEHOLD){ saveCode(h); location.reload(); } });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", render);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+setInterval(render, 60000);
 initStore();
 </script>
 </body>

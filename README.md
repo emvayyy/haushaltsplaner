@@ -2,9 +2,9 @@
 
 Gemeinsamer Haushaltsplaner für zwei Personen als Web-App fürs Handy (iOS: in Safari öffnen → Teilen → „Zum Home-Bildschirm“).
 
-- **Heute:** Katzenklo (feste Wochentage), Tablette, Futter – abhaken mit Name und Uhrzeit
-- **Bad:** Waschbecken, Klo, Dusche – wöchentlich im Wechsel
-- **Essen:** Wochenplan mit Koch und Zutaten → Einkaufsliste
+- **Heute:** Katzenklo (feste Wochentage, pro Tag tauschbar), Tablette, Futter, fällige Haushaltsaufgaben
+- **Haushalt:** wiederkehrende Aufgaben (Bad, Katzen, Wohnung) mit Intervall, wechselnder Zuständigkeit und Verlauf
+- **Essen:** Wochenplan mit Uhrzeit, Koch und Zutaten → Einkaufsliste
 - **Einkauf:** gemeinsame Einkaufsliste
 
 ## Technik
