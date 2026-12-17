@@ -5,7 +5,9 @@ Gemeinsamer Haushaltsplaner für zwei Personen als Web-App fürs Handy (iOS: in 
 - **Heute:** Katzenklo (feste Wochentage, pro Tag tauschbar), Tablette, Futter, fällige Haushaltsaufgaben
 - **Haushalt:** wiederkehrende Aufgaben (Bad, Katzen, Wohnung) mit Intervall, wechselnder Zuständigkeit und Verlauf
 - **Essen:** Wochenplan mit Uhrzeit, Koch und Zutaten → Einkaufsliste
-- **Einkauf:** gemeinsame Einkaufsliste
+- **Einkauf:** gemeinsame Einkaufsliste nach Supermarkt-Bereichen
+- **Geld:** gemeinsame Ausgaben und Saldo (Ersatz für Splitwise)
+- **Essen:** Gerichte-Sammlung (automatisch aus dem Plan) mit Vorschlag-Knopf
 
 ## Technik
 - Alles steckt in `index.html` (kein Build). Gehostet über GitHub Pages.

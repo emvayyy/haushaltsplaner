@@ -104,6 +104,9 @@ details summary::-webkit-details-marker{display:none}
 .ing{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:var(--field);color:var(--mute);display:grid;place-items:center;padding:0;font:inherit;font-size:13px;font-weight:700}
 .ing svg{width:17px;height:17px}.ing.has{color:var(--acc);background:var(--accl)}.ing.on{outline:2px solid var(--acc)}
 .ingbox{padding:8px 0 4px 40px}
+.sugbox .big{font-size:20px;font-weight:700}
+.sugbox{margin-top:12px;padding:12px;border-radius:12px;background:var(--accl)}
+.btn svg{width:18px;height:18px}
 .ck-a .dish,.ck-a .tm{background:color-mix(in srgb,var(--a) 20%,var(--field))}
 .ck-b .dish,.ck-b .tm{background:color-mix(in srgb,var(--b) 20%,var(--field))}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
@@ -135,7 +138,7 @@ details summary::-webkit-details-marker{display:none}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261217235049";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261217235559";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -191,6 +194,8 @@ const I = {
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   grip: '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>',
   list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></svg>',
+  dice: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="15" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="9" cy="15" r=".9"/></svg>',
+  geld: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
@@ -285,7 +290,7 @@ const dueTxt = s => s.days < 0 ? `seit ${-s.days} ${-s.days===1?"Tag":"Tagen"} f
 let view = "heute", dayOff = 0, weekOff = 0, editing = false, pending = false;
 const openDetails = new Set();
 const $ = id => document.getElementById(id);
-const TABS = [["heute","Heute"],["haushalt","Haushalt"],["essen","Essen"],["einkauf","Einkauf"]];
+const TABS = [["heute","Heute"],["haushalt","Haushalt"],["essen","Essen"],["einkauf","Einkauf"],["geld","Geld"]];
 
 function applyTheme(){
   let t = LS.get("hp_theme") || "auto";
@@ -306,7 +311,7 @@ function render(){
   let h = "";
   if (!online) h += `<div class="banner">Keine Verbindung. Änderungen werden übertragen, sobald wieder Netz da ist.</div>`;
   else if (!loaded) h += `<div class="empty">Lade Daten …</div>`;
-  h += ({ heute: vHeute, haushalt: vHaushalt, essen: vEssen, einkauf: vEinkauf, settings: vSettings })[view]();
+  h += ({ heute: vHeute, haushalt: vHaushalt, essen: vEssen, einkauf: vEinkauf, geld: vGeld, settings: vSettings })[view]();
   $("app").innerHTML = h;
   fitAll();
 }
@@ -423,6 +428,7 @@ function vEssen(){
   const lbl = weekOff===0 ? "Diese Woche" : weekOff===1 ? "Nächste Woche" : weekOff===-1 ? "Letzte Woche" : `KW ${isoWeek(mon)}`;
   setHead("Essensplan", `${lbl} · ${mon.getDate()}.${mon.getMonth()+1}. bis ${sun.getDate()}.${sun.getMonth()+1}.`);
   let h = `<div class="flex" style="justify-content:space-between;margin-bottom:10px"><div class="dnav"><button data-act="week" data-n="-1" aria-label="Vorherige Woche">${I.left}</button>${weekOff?`<button class="txt" data-act="week" data-n="0">Diese Woche</button>`:""}<button data-act="week" data-n="1" aria-label="Nächste Woche">${I.right}</button></div></div>`;
+  h += sugCard(wk, mon, W);
   h += `<div class="card pad flex"><span class="t grow">Wocheneinkauf</span><select style="width:auto" data-field="meals/${wk}/shopDay" aria-label="Tag des Wocheneinkaufs">
     <option value="">Tag wählen</option>${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${String(W.shopDay)===String(i)?"selected":""}>${WD_LONG[(i+1)%7]}, ${addDays(mon,i).getDate()}.${addDays(mon,i).getMonth()+1}.</option>`).join("")}</select></div>`;
   h += `<div class="sec">Hauptgerichte</div><div class="card">`;
@@ -544,6 +550,85 @@ function endDrag(){
 document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
 
+/* ----- Gerichte-Sammlung + Vorschlag ----- */
+let sug = null, sugDay = null;
+function dishDB(){
+  const db = {};
+  Object.entries(S.meals||{}).forEach(([wk, W]) => Object.entries(W.days||{}).forEach(([i, m]) => {
+    if (!m?.dish) return; const k = normKey(m.dish), date = key(addDays(parse(wk), +i));
+    const e = db[k] ||= { k, name: m.dish, n: 0, last: "", ingr: "" };
+    e.n++; if (date > e.last){ e.last = date; if (m.ingr) e.ingr = m.ingr; }
+  }));
+  Object.entries(S.dishes||{}).forEach(([k, d]) => { if (d.hidden){ delete db[k]; return; } db[k] = { k, n: 0, last: "", ...db[k], name: db[k]?.name || d.name, ingr: db[k]?.ingr || d.ingr || "" }; });
+  return Object.values(db).sort((a,b) => a.name.localeCompare(b.name, "de"));
+}
+function pickDish(wk){
+  const inWeek = new Set(Object.values(S.meals?.[wk]?.days||{}).map(m => m?.dish && normKey(m.dish)).filter(Boolean));
+  const list = dishDB().filter(d => !inWeek.has(d.k) && d.k !== sug?.k);
+  if (!list.length) return null;
+  const w = list.map(d => 1 + Math.min(8, d.last ? diff(today(), d.last) / 7 : 4));   // länger nicht gekocht = wahrscheinlicher
+  let r = Math.random() * w.reduce((a,b) => a+b, 0);
+  for (let i=0;i<list.length;i++){ r -= w[i]; if (r <= 0) return list[i]; }
+  return list.at(-1);
+}
+function sugCard(wk, mon, W){
+  const db = dishDB();
+  let h = `<div class="card pad sug"><div class="flex"><div class="grow"><div class="t">Was kochen wir?</div><div class="s">${db.length} ${db.length===1?"Gericht":"Gerichte"} gesammelt</div></div><button class="btn sm" data-act="sug" data-wk="${wk}">${I.dice}Vorschlag</button></div>`;
+  if (sug){
+    const free = [0,1,2,3,4,5,6].filter(i => !W.days?.[i]?.dish);
+    const startI = weekOff === 0 ? (new Date().getDay()+6)%7 : 0;
+    if (sugDay == null || !free.includes(sugDay)) sugDay = free.find(i => i >= startI) ?? free[0] ?? 0;
+    h += `<div class="sugbox"><div class="big">${esc(sug.name)}</div><div class="s">${sug.last ? `zuletzt ${fmtDate(sug.last)}` : "noch nicht gekocht"}${sug.n ? ` · ${sug.n}× im Plan` : ""}</div>
+      <div class="flex" style="margin-top:10px"><select data-sugday style="flex:1">${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${i===sugDay?"selected":""}>${WD_LONG[(i+1)%7]}${W.days?.[i]?.dish ? " (belegt)" : ""}</option>`).join("")}</select>
+      <button class="btn soft sm" data-act="sugTake" data-wk="${wk}">Eintragen</button></div></div>`;
+  } else if (!db.length) h += `<div class="s" style="margin-top:8px">Sobald ihr Gerichte in den Plan eintragt, landen sie hier automatisch.</div>`;
+  h += `<details data-k="dishlist" ${openDetails.has("dishlist")?"open":""}><summary>Alle Gerichte</summary>
+    <form class="flex" data-form="dish" style="margin:8px 0"><input name="d" placeholder="Gericht hinzufügen" autocomplete="off" aria-label="Gericht hinzufügen"><button class="btn sm" aria-label="Hinzufügen">${I.plus}</button></form>
+    ${db.map(d => `<div class="flex" style="padding:5px 0;border-top:1px solid var(--line)"><span class="grow">${esc(d.name)}<span class="s"> ${d.last ? "· " + short(d.last) : ""}</span></span><button class="x" data-act="dishDel" data-k="${esc(d.k)}" aria-label="${esc(d.name)} entfernen">${I.x}</button></div>`).join("")}</details></div>`;
+  return h;
+}
+
+/* ----- Geld (Ersatz für Splitwise) ----- */
+const EUR = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+const eur = c => EUR.format(c / 100);
+let expDraft = null, openExp = null;
+function balance(){   // > 0: b schuldet a
+  let bal = 0;
+  Object.values(S.money||{}).forEach(x => {
+    const share = x.for === "both" ? x.amount / 2 : (x.for !== x.by ? x.amount : 0);
+    bal += x.by === "a" ? share : -share;
+  });
+  return Math.round(bal);
+}
+function vGeld(){
+  setHead("Geld", "Gemeinsame Ausgaben");
+  expDraft ||= { by: me(), for: "both" };
+  const bal = balance(), debtor = bal > 0 ? "b" : "a", creditor = flip(debtor), absb = Math.abs(bal);
+  let h = `<div class="card pad"><div class="hero">${absb ? av(debtor) : ""}<div class="grow">
+    <div class="big">${absb ? `${esc(nm(debtor))} schuldet ${creditor === me() ? "dir" : esc(nm(creditor))} ${eur(absb)}` : "Ihr seid quitt"}</div>
+    <div class="s">${absb ? "Stand über alle Ausgaben" : "Keine offenen Beträge"}</div></div>
+    ${absb ? `<button class="btn soft sm" data-act="settle" data-by="${debtor}" data-amt="${absb}">Ausgleichen</button>` : ""}</div></div>`;
+  h += `<div class="sec">Neue Ausgabe</div><form class="card pad" data-form="exp">
+    <div class="flex"><input name="t" placeholder="Wofür?" autocomplete="off" aria-label="Wofür"><input name="amt" inputmode="decimal" placeholder="0,00 €" autocomplete="off" style="flex:0 0 104px;text-align:right" aria-label="Betrag"></div>
+    <div class="s" style="margin:10px 0 4px">Bezahlt von</div><div class="seg">${["a","b"].map(w => `<button type="button" class="${expDraft.by===w?"on "+w:""}" data-act="expBy" data-w="${w}">${esc(nm(w))}</button>`).join("")}</div>
+    <div class="s" style="margin:10px 0 4px">Für</div><div class="seg">${[["both","Beide (50/50)"],["a","Nur " + nm("a")],["b","Nur " + nm("b")]].map(([k,l]) => `<button type="button" class="${expDraft.for===k?"on "+(k==="both"?"":k):""}" data-act="expFor" data-f="${k}">${esc(l)}</button>`).join("")}</div>
+    <button class="btn full" style="margin-top:12px">Speichern</button></form>`;
+  const list = Object.entries(S.money||{}).map(([id, x]) => ({ id, ...x })).sort((x,y) => (y.date+y.ts).localeCompare(x.date+x.ts));
+  let lastM = "";
+  list.slice(0, 60).forEach(x => {
+    const m = x.date.slice(0,7);
+    if (m !== lastM){ if (lastM) h += `</div>`; const d = parse(x.date); h += `<div class="sec">${MON[d.getMonth()]} ${d.getFullYear()}</div><div class="card">`; lastM = m; }
+    const share = x.for === "both" ? x.amount / 2 : (x.for !== x.by ? x.amount : 0);
+    const sub = x.settle ? `${esc(nm(x.by))} hat an ${esc(nm(flip(x.by)))} gezahlt` : `${esc(nm(x.by))} hat bezahlt · ${x.for === "both" ? "50/50" : "nur " + esc(nm(x.for))}`;
+    h += `<div class="row tap" data-act="expOpen" data-id="${x.id}">${av(x.by)}<div class="grow"><div class="t">${x.settle ? "Ausgleich" : esc(x.t)}</div><div class="s">${short(x.date)} · ${sub}</div></div>
+      <div style="text-align:right"><div class="t">${eur(x.amount)}</div>${share && !x.settle ? `<div class="s">Anteil ${esc(nm(flip(x.by)))}: ${eur(share)}</div>` : ""}</div></div>`;
+    if (openExp === x.id) h += `<div class="flex" style="padding:0 0 12px 40px"><button class="btn soft sm" data-act="expDel" data-id="${x.id}">Eintrag löschen</button></div>`;
+  });
+  if (lastM) h += `</div>`;
+  else h += `<div class="s" style="margin:12px 4px">Noch keine Ausgaben eingetragen.</div>`;
+  return h;
+}
+
 /* ----- Einstellungen ----- */
 function vSettings(){
   setHead("Einstellungen");
@@ -592,6 +677,14 @@ document.addEventListener("click", e => {
   else if (a === "hhOpen"){ const k = "hh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
   else if (a === "hhBy"){ const l = S.hh?.[d.id]?.log?.[d.l]; if (l) put(`hh/${d.id}/log/${d.l}/by`, flip(l.by)); }
   else if (a === "hhUndo") hhUndo(d.id, d.l);
+  else if (a === "sug"){ sug = pickDish(d.wk); if (!sug){ n.textContent = "Keine weiteren Gerichte"; return; } }
+  else if (a === "sugTake" && sug){ const wk = d.wk, i = sugDay ?? 0; put(`meals/${wk}/days/${i}/dish`, sug.name); if (sug.ingr && !S.meals?.[wk]?.days?.[i]?.ingr) put(`meals/${wk}/days/${i}/ingr`, sug.ingr); sug = null; sugDay = null; }
+  else if (a === "dishDel") put(`dishes/${d.k}`, { hidden: true });
+  else if (a === "expBy") expDraft.by = d.w;
+  else if (a === "expFor") expDraft.for = d.f;
+  else if (a === "expOpen") openExp = openExp === d.id ? null : d.id;
+  else if (a === "expDel"){ put(`money/${d.id}`, null); openExp = null; }
+  else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
   else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : null); }
   else if (a === "ingr"){ openDetails.has(d.k) ? openDetails.delete(d.k) : openDetails.add(d.k); }
   else if (a === "cook") put(`meals/${d.wk}/days/${d.i}/cook`, d.w === "n" ? null : d.w);
@@ -621,6 +714,7 @@ document.addEventListener("toggle", e => { const k = e.target.dataset?.k; if (k)
 document.addEventListener("input", e => { if (e.target.matches("textarea.dish")) fit(e.target); });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("textarea.dish")){ e.preventDefault(); e.target.blur(); } });
 document.addEventListener("change", e => {
+  if (e.target.matches("[data-sugday]")){ sugDay = +e.target.value; return; }
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
   const f = e.target.dataset.field; if (!f) return;
@@ -628,6 +722,13 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("submit", e => {
   e.preventDefault();
+  if (e.target.dataset.form === "exp"){
+    const f = e.target, amt = Math.round(parseFloat(f.amt.value.replace(/[^0-9,.-]/g, "").replace(",", ".")) * 100);
+    if (!(amt > 0)){ f.amt.style.borderColor = "var(--warn)"; return; }
+    put(`money/${uid()}`, { t: f.t.value.trim() || "Ausgabe", amount: amt, by: expDraft.by, for: expDraft.for, date: today(), ts: String(Date.now()) });
+    editing = false; pending = false; return render();
+  }
+  if (e.target.dataset.form === "dish"){ const v = e.target.d.value.trim(); if (v) put(`dishes/${normKey(v)}`, { name: v }); editing = false; pending = false; return render(); }
   if (e.target.dataset.form === "code"){ const c = e.target.c.value.trim().split("#").pop(); if (CODE_RE.test(c)){ saveCode(c); location.replace(location.pathname + "#" + c); location.reload(); } else e.target.c.style.borderColor = "var(--warn)"; return; }
   const inp = e.target.querySelector("input"), t = inp.value.trim(); if (!t) return;
   addShop(t); inp.value = ""; editing = false; pending = false; render();
@@ -638,7 +739,7 @@ let sw = null;
 const wrap = document.getElementById("wrap");
 function viewHTML(v){
   const keep = [$("title").textContent, $("sub").textContent, $("hdr").innerHTML];
-  const h = ({ heute: vHeute, haushalt: vHaushalt, essen: vEssen, einkauf: vEinkauf })[v]();
+  const h = ({ heute: vHeute, haushalt: vHaushalt, essen: vEssen, einkauf: vEinkauf, geld: vGeld })[v]();
   $("title").textContent = keep[0]; $("sub").textContent = keep[1]; $("hdr").innerHTML = keep[2];
   return h;
 }
