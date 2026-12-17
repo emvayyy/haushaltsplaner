@@ -138,7 +138,7 @@ details summary::-webkit-details-marker{display:none}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261217235559";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261217235749";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -678,7 +678,7 @@ document.addEventListener("click", e => {
   else if (a === "hhBy"){ const l = S.hh?.[d.id]?.log?.[d.l]; if (l) put(`hh/${d.id}/log/${d.l}/by`, flip(l.by)); }
   else if (a === "hhUndo") hhUndo(d.id, d.l);
   else if (a === "sug"){ sug = pickDish(d.wk); if (!sug){ n.textContent = "Keine weiteren Gerichte"; return; } }
-  else if (a === "sugTake" && sug){ const wk = d.wk, i = sugDay ?? 0; put(`meals/${wk}/days/${i}/dish`, sug.name); if (sug.ingr && !S.meals?.[wk]?.days?.[i]?.ingr) put(`meals/${wk}/days/${i}/ingr`, sug.ingr); sug = null; sugDay = null; }
+  else if (a === "sugTake" && sug){ const wk = d.wk, i = sugDay ?? 0; put(`meals/${wk}/days/${i}/dish`, sug.name); sug = null; sugDay = null; }
   else if (a === "dishDel") put(`dishes/${d.k}`, { hidden: true });
   else if (a === "expBy") expDraft.by = d.w;
   else if (a === "expFor") expDraft.for = d.f;
