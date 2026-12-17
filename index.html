@@ -12,17 +12,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Haushaltsplaner</title>
 <style>
-:root,[data-theme=hell]{--bg:#f3f3f6;--card:#fff;--ink:#16181d;--mute:#6b7080;--line:#e7e8ee;--acc:#3f51d8;--accl:#eceefe;--a:#2f6fe0;--b:#d4467a;--warn:#d4542b;--warnl:#fdeee8;--ok:#1f9d6b;--field:#f6f6f9}
-[data-theme=dunkel]{--bg:#0f1115;--card:#1a1d23;--ink:#eef0f4;--mute:#959cab;--line:#2a2e37;--acc:#8a97ff;--accl:#252a45;--a:#5b95f5;--b:#f0739f;--warn:#ff8a5c;--warnl:#3a2620;--ok:#43c891;--field:#22262e}
-[data-theme=salbei]{--bg:#edf0ea;--card:#fbfcf9;--ink:#1e2922;--mute:#68766c;--line:#dde3da;--acc:#2f6f55;--accl:#dfeae3;--a:#3b67b0;--b:#be4f73;--warn:#c4582b;--warnl:#f8e6dc;--ok:#2f8a5f;--field:#f2f5f0}
-[data-theme=sand]{--bg:#f4efe8;--card:#fffcf7;--ink:#2b2520;--mute:#857a6e;--line:#e8dfd3;--acc:#b0532e;--accl:#f6e5da;--a:#33658a;--b:#b5446e;--warn:#c4381f;--warnl:#f8e1d9;--ok:#4c8a4a;--field:#f8f3ec}
+:root,[data-theme=hell]{--soon:#e0a526;--bg:#f3f3f6;--card:#fff;--ink:#16181d;--mute:#6b7080;--line:#e7e8ee;--acc:#3f51d8;--accl:#eceefe;--a:#2f6fe0;--b:#d4467a;--warn:#d4542b;--warnl:#fdeee8;--ok:#1f9d6b;--field:#f6f6f9}
+[data-theme=dunkel]{--soon:#e3b341;--bg:#0f1115;--card:#1a1d23;--ink:#eef0f4;--mute:#959cab;--line:#2a2e37;--acc:#8a97ff;--accl:#252a45;--a:#5b95f5;--b:#f0739f;--warn:#ff8a5c;--warnl:#3a2620;--ok:#43c891;--field:#22262e}
+[data-theme=salbei]{--bg:#d9e6d6;--card:#f6faf4;--ink:#13261b;--mute:#53685a;--line:#c7d8c4;--acc:#177249;--accl:#c9e5d2;--a:#2b5fb4;--b:#c23d6c;--warn:#d0491f;--warnl:#f9e0d4;--ok:#1f8a55;--soon:#d9a21b;--field:#e9f1e7}
+[data-theme=sand]{--soon:#d39b2a;--bg:#f4efe8;--card:#fffcf7;--ink:#2b2520;--mute:#857a6e;--line:#e8dfd3;--acc:#b0532e;--accl:#f6e5da;--a:#33658a;--b:#b5446e;--warn:#c4381f;--warnl:#f8e1d9;--ok:#4c8a4a;--field:#f8f3ec}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{padding:calc(env(safe-area-inset-top) + 14px) 18px 6px;display:flex;align-items:flex-end;gap:10px}
 header .ttl{flex:1}
 header h1{font-size:32px;line-height:1.1;margin:0;font-weight:750;letter-spacing:-.02em}
-header .sub{color:var(--mute);font-size:15px;margin-top:2px}
+header .sub{color:var(--mute);font-size:15px;margin-top:2px;white-space:nowrap}
+header .dnav button{width:34px;height:34px}header .dnav .ib{width:40px;height:40px;margin-left:4px}header .dnav{align-items:center}
 .ib{border:0;background:var(--card);color:var(--ink);border-radius:12px;width:40px;height:40px;display:grid;place-items:center;padding:0}
 main{padding:8px 14px calc(env(safe-area-inset-bottom) + 96px)}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -90,6 +91,18 @@ details summary::-webkit-details-marker{display:none}
 .themes button.on{border-color:var(--acc)}
 .sw{display:flex;gap:4px;margin-bottom:6px}.sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
 .empty{color:var(--mute);font-size:14px;padding:14px 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.tile{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;position:relative;border:2px solid transparent}
+.tile .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:28px}
+.tile .t{line-height:1.25}
+.tile.mine{border-color:var(--acc)}.tile.mine::before{display:none}
+.tile.late{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
+.tile.done{opacity:.7}
+.scale{position:relative;margin:10px 0 4px}
+.trk{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px}.trk i{display:block;height:100%}
+.mk{position:absolute;top:-5px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 0 2px var(--card)}
+.sl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hhr{align-items:flex-start}.hhr .grow>.flex{align-items:flex-start}.hhr .grow>.flex .t{flex:1;min-width:0}.hhr .pill{flex:none;margin-top:2px}.hhr .chk{margin-top:2px}.hhr .av{margin-top:2px}
 .sh{font-size:12px;font-weight:700;color:var(--acc);padding:14px 0 2px;letter-spacing:.01em}
 .shoplist:not(.dragging) .sh.empty{display:none}
 .shoplist.dragging .sh.empty{padding-bottom:14px;color:var(--mute)}
@@ -301,41 +314,35 @@ function renderWho(){
 }
 
 /* ----- Heute ----- */
-function dailyRow(t, dk, isToday){
+function dailyTile(t, dk, isToday){
   const c = S.checks?.[dk]?.[t.id];
   const owner = t.owner === "klo" ? kloOwner(dk) : null;
   const late = !c && (diff(today(), dk) > 0 || (isToday && new Date().getHours() >= t.due));
   const mine = !c && owner === me();
-  const sub = c ? `${nameTag(c.by)} um ${c.at}` : owner ? `${nameTag(owner)} ist dran${late?" · überfällig":""}` : (late ? "überfällig" : `bis ${t.due}:00 Uhr`);
-  return `<div class="row ${c?"done":""} ${late?"late":""} ${mine?"mine":""}">
-    <button class="chk ${c?"on":""}" data-act="daily" data-d="${dk}" data-id="${t.id}" aria-label="${esc(t.t)} abhaken">${I.check}</button>
-    <div class="grow"><div class="t">${t.t}</div><div class="s">${sub}</div></div>
-    ${owner ? av(owner, `data-act="kloSwap" data-d="${dk}"`) : ""}</div>`;
+  const sub = c ? `${nameTag(c.by)} · ${c.at}` : late ? "überfällig" : owner ? `${nameTag(owner)} ist dran` : `bis ${t.due} Uhr`;
+  return `<div class="tile ${c?"done":""} ${late?"late":""} ${mine?"mine":""}" data-act="daily" data-d="${dk}" data-id="${t.id}" role="button" aria-label="${esc(t.t)} abhaken">
+    <div class="top"><span class="chk ${c?"on":""}">${I.check}</span>${owner ? av(owner, `data-act="kloSwap" data-d="${dk}"`) : ""}</div>
+    <div class="t">${t.t}</div><div class="s">${sub}</div></div>`;
 }
-function hhRow(t, s){
-  const mine = s.isDue && s.owner === me();
-  const sub = s.isDue ? `${dueTxt(s)}${s.last ? ` · zuletzt ${fmtDate(s.last.date)}` : ""}` : `${dueTxt(s)} · ${everyTxt(t)}`;
-  return `<div class="row ${s.late?"late":""} ${mine?"mine":""}">
-    <button class="chk" data-act="hhDone" data-id="${t.id}" aria-label="${esc(t.t)} erledigt">${I.check}</button>
-    <div class="grow"><div class="t">${t.t}</div><div class="s">${sub}</div></div>
-    ${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>`;
+function hhTile(t, s){
+  const mine = s.owner === me();
+  return `<div class="tile ${s.late?"late":""} ${mine?"mine":""}" data-act="hhDone" data-id="${t.id}" role="button" aria-label="${esc(t.t)} erledigt">
+    <div class="top"><span class="chk">${I.check}</span>${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>
+    <div class="t">${t.t}</div><div class="s">${dueTxt(s)}</div></div>`;
 }
 function vHeute(){
   const d = addDays(new Date(), dayOff), dk = key(d), isToday = dayOff === 0;
-  setHead(isToday ? "Heute" : dayOff === -1 ? "Gestern" : dayOff === 1 ? "Morgen" : WD_LONG[d.getDay()], longDate(d));
+  setHead(isToday ? "Heute" : dayOff === -1 ? "Gestern" : dayOff === 1 ? "Morgen" : WD_LONG[d.getDay()], isToday ? longDate(d) : `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`);
+  $("hdr").innerHTML = `<div class="dnav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${I.left}</button>${!isToday?`<button class="txt" data-act="day" data-n="0">Heute</button>`:""}<button data-act="day" data-n="1" aria-label="Nächster Tag">${I.right}</button><button class="ib" data-act="settings" aria-label="Einstellungen">${I.set}</button></div>`;
   const doneN = DAILY.filter(t => S.checks?.[dk]?.[t.id]).length;
-  const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length
-    + (isToday ? HH.filter(t => { const s = hhState(t); return s.isDue && s.owner === me(); }).length : 0);
+  // Haushaltsaufgaben, die an diesem Tag fällig sind (heute: auch überfällige)
+  const due = dayOff < 0 ? [] : HH.map(t => [t, hhState(t)]).filter(([,s]) => isToday ? s.isDue : s.due === dk).sort((x,y) => x[1].days - y[1].days);
+  const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length + due.filter(([,s]) => s.owner === me()).length;
   let h = `<div class="card pad"><div class="hero"><div class="ring" style="--p:${Math.round(doneN/DAILY.length*100)}"><b>${doneN}/${DAILY.length}</b></div>
-    <div class="grow"><div class="big">${doneN === DAILY.length ? "Alles für heute erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe wartet":"Aufgaben warten"} auf dich` : "Für dich ist gerade nichts offen"}</div>
-    <div class="s">tägliche Katzenaufgaben</div></div>
-    <div class="dnav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${I.left}</button>${!isToday?`<button class="txt" data-act="day" data-n="0">Heute</button>`:""}<button data-act="day" data-n="1" aria-label="Nächster Tag">${I.right}</button></div></div></div>`;
-  h += `<div class="sec">Katzen</div><div class="card">${DAILY.map(t => dailyRow(t, dk, isToday)).join("")}</div>`;
-  if (isToday){
-    const due = HH.map(t => [t, hhState(t)]).filter(([,s]) => s.isDue).sort((x,y) => x[1].days - y[1].days);
-    h += `<div class="sec">Im Haushalt fällig<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span></div>`;
-    h += `<div class="card">${due.length ? due.map(([t,s]) => hhRow(t, s)).join("") : `<div class="empty">Nichts fällig. Als Nächstes: ${(() => { const n = HH.map(t => [t, hhState(t)]).sort((x,y) => x[1].days - y[1].days)[0]; return `${esc(n[0].t)}, ${dueTxt(n[1])}`; })()}</div>`}</div>`;
-  }
+    <div class="grow"><div class="big">${doneN === DAILY.length && !myOpen ? "Alles erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe":"Aufgaben"} für dich` : "Für dich nichts offen"}</div>
+    <div class="s">${doneN} von ${DAILY.length} Katzenaufgaben erledigt${due.length ? ` · ${due.length} im Haushalt fällig` : ""}</div></div></div></div>`;
+  h += `<div class="sec">Katzen</div><div class="grid2">${DAILY.map(t => dailyTile(t, dk, isToday)).join("")}</div>`;
+  if (due.length) h += `<div class="sec">Im Haushalt fällig<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span></div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}</div>`;
   const wk = key(monday(d)), idx = (d.getDay()+6)%7, m = S.meals?.[wk]?.days?.[idx];
   h += `<div class="sec">Essen</div><div class="card"><div class="row tap" data-tab="essen">
     <div class="grow"><div class="t">${m?.dish ? esc(m.dish) : "Noch nichts geplant"}</div>${m?.cook || m?.time ? `<div class="s">${m.time ? `${esc(m.time)} Uhr` : ""}${m.time && m.cook ? " · " : ""}${m.cook ? `kocht ${nameTag(m.cook)}` : ""}</div>` : ""}</div>
@@ -349,6 +356,19 @@ function vHeute(){
 }
 
 /* ----- Haushalt ----- */
+const short = k => { const d = parse(k); return `${d.getDate()}.${d.getMonth()+1}.`; };
+function scale(t, s){
+  // Skala vom letzten Mal (bzw. Intervallbeginn) bis nach der Fälligkeit
+  const startK = s.last && s.last.date < s.due ? s.last.date : key(t.every[1]==="m" ? addMonths(parse(s.due), -t.every[0]) : addDays(parse(s.due), -7*t.every[0]));
+  const total = Math.max(1, diff(s.due, startK)), tail = Math.max(t.grace||0, Math.round(total*0.3), 2), span = total + tail;
+  const soon = Math.min(total, Math.max(1, Math.round(total*0.2)));
+  const pct = x => (x/span*100).toFixed(1);
+  const pos = Math.max(0, Math.min(100, diff(today(), startK)/span*100));
+  return `<div class="scale"><div class="trk"><i style="width:${pct(total-soon)}%;background:var(--ok)"></i><i style="width:${pct(soon)}%;background:var(--soon)"></i><i style="flex:1;background:var(--warn)"></i></div>
+    <span class="mk" style="left:${pos}%"></span></div>
+    <div class="sl"><span>${s.last ? `zuletzt ${short(s.last.date)} ${esc(ini(s.last.by))}` : "noch nie"}</span><span>fällig ${short(s.due)}</span></div>`;
+}
+const stTxt = s => s.days < 0 ? `${-s.days} ${-s.days===1?"Tag":"Tage"} drüber` : s.days === 0 ? "heute" : s.days === 1 ? "morgen" : `in ${s.days} Tagen`;
 function vHaushalt(){
   setHead("Haushalt", "Wiederkehrende Aufgaben");
   let h = "";
@@ -357,14 +377,13 @@ function vHaushalt(){
     h += `<div class="sec">${cat}</div><div class="card">`;
     items.forEach(([t, s]) => {
       const open = openDetails.has("hh-" + t.id);
-      h += `<div class="row ${s.late?"late":""} ${s.isDue && s.owner===me()?"mine":""}">
+      h += `<div class="row hhr ${s.late?"late":""} ${s.isDue && s.owner===me()?"mine":""}">
         <button class="chk" data-act="hhDone" data-id="${t.id}" aria-label="${esc(t.t)} erledigt">${I.check}</button>
-        <div class="grow tap" data-act="hhOpen" data-id="${t.id}"><div class="t">${t.t}</div>
-          <div class="s">${dueTxt(s)} · ${everyTxt(t)}</div>
-          ${s.last ? `<div class="s">Zuletzt ${fmtDate(s.last.date)} von ${nameTag(s.last.by)}</div>` : ""}</div>
+        <div class="grow tap" data-act="hhOpen" data-id="${t.id}"><div class="flex" style="justify-content:space-between"><span class="t">${t.t}</span><span class="pill ${s.late?"warn":s.isDue?"acc":""}">${stTxt(s)}</span></div>
+          ${scale(t, s)}</div>
         ${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>`;
       if (open){
-        h += `<div style="padding:0 0 12px 40px"><div class="flex" style="margin-bottom:10px"><span class="s grow">Nächstes Mal fällig am</span><input type="date" value="${s.due}" data-hhdue="${t.id}" style="width:auto" aria-label="Fälligkeitsdatum"></div><div class="s" style="margin-bottom:4px">Verlauf (tippe auf einen Namen, um ihn zu ändern)</div>`;
+        h += `<div style="padding:0 0 12px 40px"><div class="s" style="margin-bottom:8px">${everyTxt(t)}</div><div class="flex" style="margin-bottom:10px"><span class="s grow">Nächstes Mal fällig am</span><input type="date" value="${s.due}" data-hhdue="${t.id}" style="width:auto" aria-label="Fälligkeitsdatum"></div><div class="s" style="margin-bottom:4px">Verlauf (tippe auf einen Namen, um ihn zu ändern)</div>`;
         h += s.log.length ? s.log.slice(0,6).map(l => `<div class="flex" style="padding:4px 0"><span class="grow s">${fmtDate(l.date)}${l.at?`, ${l.at}`:""}</span>
             ${av(l.by, `data-act="hhBy" data-id="${t.id}" data-l="${l.id}"`)}<button class="x" data-act="hhUndo" data-id="${t.id}" data-l="${l.id}" aria-label="Eintrag löschen">${I.x}</button></div>`).join("")
           : `<div class="s">Noch nichts eingetragen.</div>`;
@@ -373,7 +392,7 @@ function vHaushalt(){
     });
     h += `</div>`;
   });
-  h += `<div class="s" style="margin:4px 4px 0">Der Kreis rechts zeigt, wer als Nächstes dran ist. Tippe darauf, um die Zuständigkeit zu tauschen. Nach dem Abhaken wechselt sie automatisch.</div>`;
+  h += `<div class="s" style="margin:4px 4px 0">Tippe auf eine Aufgabe für Details. Der Kreis rechts zeigt, wer als Nächstes dran ist, und tauscht per Tipp.</div>`;
   return h;
 }
 
@@ -506,7 +525,7 @@ function vSettings(){
   setHead("Einstellungen");
   const c = cfg(), th = LS.get("hp_theme") || "auto";
   const days = w => [1,2,3,4,5,6,0].map(i => `<button class="${c.katzenklo[w].includes(i)?"on "+w:""}" data-act="klo" data-w="${w}" data-d="${i}">${WD[i]}</button>`).join("");
-  const sw = { auto:["#f3f3f6","#0f1115","#3f51d8"], hell:["#f3f3f6","#fff","#3f51d8"], dunkel:["#0f1115","#1a1d23","#8a97ff"], salbei:["#edf0ea","#fbfcf9","#2f6f55"], sand:["#f4efe8","#fffcf7","#b0532e"] };
+  const sw = { auto:["#f3f3f6","#0f1115","#3f51d8"], hell:["#f3f3f6","#fff","#3f51d8"], dunkel:["#0f1115","#1a1d23","#8a97ff"], salbei:["#d9e6d6","#f6faf4","#177249"], sand:["#f4efe8","#fffcf7","#b0532e"] };
   return `<div class="sec">Darstellung auf diesem Handy</div><div class="card pad"><div class="themes">${Object.entries(THEMES).map(([k,l]) => `<button class="${th===k?"on":""}" data-act="theme" data-t="${k}"><div class="sw">${sw[k].map(x => `<i style="background:${x}"></i>`).join("")}</div>${l}</button>`).join("")}</div></div>
     <div class="sec">Namen</div><div class="card pad">
       <div class="flex" style="margin-bottom:8px">${av("a")}<input value="${esc(c.names.a)}" data-field="settings/names/a" aria-label="Name 1"></div>
