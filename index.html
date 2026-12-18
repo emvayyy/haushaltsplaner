@@ -134,6 +134,8 @@ header .dnav .ib+.ib{margin-left:6px}
 .btn svg{width:18px;height:18px}
 .ck-a .dish,.ck-a .tm{background:color-mix(in srgb,var(--a) 20%,var(--field))}
 .ck-b .dish,.ck-b .tm{background:color-mix(in srgb,var(--b) 20%,var(--field))}
+.gcat{display:grid;gap:8px;margin-bottom:10px}.gcat>div{display:grid;gap:8px}.g1{grid-template-columns:1fr}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g3 .tile{padding:10px}.g3 .tile .t{font-size:15px;hyphens:auto}.g3 .tile .s{font-size:12px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
 .tile{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;position:relative;border:2px solid transparent}
 .tile .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:28px}
@@ -163,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218131339";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218140646";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -468,7 +470,8 @@ function vHeute(){
   let h = `<div class="card pad"><div class="hero"><div class="ring" style="--p:${Math.round(doneN/DAILY.length*100)}"><b>${doneN}/${DAILY.length}</b></div>
     <div class="grow"><div class="big">${doneN === DAILY.length && !myOpen ? "Alles erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe":"Aufgaben"} für dich` : "Für dich nichts offen"}</div>
     <div class="s">${doneN} von ${DAILY.length} Katzenaufgaben erledigt${due.length ? ` · ${due.length} im Haushalt fällig` : ""}</div></div></div></div>`;
-  h += `<div class="sec">Katzen</div><div class="grid2">${DAILY.map(t => dailyTile(t, dk, isToday)).join("")}${isToday && pillLow() ? pillTile() : ""}</div>`;
+  const cat = ids => ids.map(id => dailyTile(DAILY.find(t => t.id === id), dk, isToday)).join("");
+  h += `<div class="sec">Katzen</div><div class="gcat"><div class="g1">${cat(["klo"])}</div><div class="g3">${cat(["fut_m","fut_mi","fut_a"])}</div><div class="g2">${cat(["tab_m","tab_a"])}</div>${isToday && pillLow() ? `<div class="g1">${pillTile()}</div>` : ""}</div>`;
   if (isWinter(d)) h += `<div class="sec">Querlüften<span class="pill">${tempC != null ? `Trier ${fmtN(tempC)} °C · ${airMin()} Min` : `${airMin()} Min`}</span></div><div class="grid2">${AIR.map(t => airTile(t, dk, isToday)).join("")}</div>`;
   if (due.length) h += `<div class="sec">Im Haushalt fällig<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span></div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}</div>`;
   const wk = key(monday(d)), idx = (d.getDay()+6)%7, m = S.meals?.[wk]?.days?.[idx];
