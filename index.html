@@ -15,6 +15,15 @@
 :root,[data-theme=hell]{--soon:#e0a526;--bg:#f3f3f6;--card:#fff;--ink:#16181d;--mute:#6b7080;--line:#e7e8ee;--acc:#3f51d8;--accl:#eceefe;--a:#2f6fe0;--b:#d4467a;--warn:#d4542b;--warnl:#fdeee8;--ok:#1f9d6b;--field:#f6f6f9}
 [data-theme=dunkel]{--soon:#e3b341;--bg:#0f1115;--card:#1a1d23;--ink:#eef0f4;--mute:#959cab;--line:#2a2e37;--acc:#8a97ff;--accl:#252a45;--a:#5b95f5;--b:#f0739f;--warn:#ff8a5c;--warnl:#3a2620;--ok:#43c891;--field:#22262e}
 [data-theme=salbei]{--bg:#d9e6d6;--card:#f6faf4;--ink:#13261b;--mute:#53685a;--line:#c7d8c4;--acc:#177249;--accl:#c9e5d2;--a:#2b5fb4;--b:#c23d6c;--warn:#d0491f;--warnl:#f9e0d4;--ok:#1f8a55;--soon:#d9a21b;--field:#e9f1e7}
+[data-theme=kathi]{--soon:#f2bf6c;--bg:#fbe8ee;--card:#fffafc;--ink:#45303b;--mute:#a0828f;--line:#f3d6df;--acc:#d9779a;--accl:#fadbe6;--a:#7fa6d6;--b:#e27aa0;--warn:#e07b74;--warnl:#fde3e3;--ok:#8dba95;--field:#fdf0f4}
+[data-theme=kathi] body{font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round",-apple-system,sans-serif}
+[data-theme=kathi] .card,[data-theme=kathi] .tile{border-radius:22px}
+[data-theme=kathi] .chk{border-radius:50%}
+[data-theme=kathi] .btn{border-radius:99px}
+[data-theme=kathi] .tile.done{background:color-mix(in srgb,var(--ok) 28%,var(--card))}
+[data-theme=kathi] header h1{color:var(--acc)}
+[data-theme=kathi] .sec,[data-theme=kathi] .sh{color:#6f9c7c}
+[data-theme=kathi] nav button.on{color:#6f9c7c}
 [data-theme=sand]{--soon:#d39b2a;--bg:#f4efe8;--card:#fffcf7;--ink:#2b2520;--mute:#857a6e;--line:#e8dfd3;--acc:#b0532e;--accl:#f6e5da;--a:#33658a;--b:#b5446e;--warn:#c4381f;--warnl:#f8e1d9;--ok:#4c8a4a;--field:#f8f3ec}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0;touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -144,7 +153,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218103455";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218103720";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -187,7 +196,7 @@ const CATS = ["Bad", "Katzen", "Wohnung"];
 const WD = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const WD_LONG = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const MON = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
-const THEMES = { auto: "Automatisch", hell: "Hell", dunkel: "Dunkel", salbei: "Salbei", sand: "Sand" };
+const THEMES = { auto: "Automatisch", hell: "Hell", dunkel: "Dunkel", salbei: "Salbei", sand: "Sand", kathi: "Kathiisttoll" };
 
 const I = {
   heute: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg>',
@@ -742,7 +751,7 @@ function vSettings(){
   setHead("Einstellungen");
   const c = cfg(), th = LS.get("hp_theme") || "auto";
   const days = w => [1,2,3,4,5,6,0].map(i => `<button class="${c.katzenklo[w].includes(i)?"on "+w:""}" data-act="klo" data-w="${w}" data-d="${i}">${WD[i]}</button>`).join("");
-  const sw = { auto:["#f3f3f6","#0f1115","#3f51d8"], hell:["#f3f3f6","#fff","#3f51d8"], dunkel:["#0f1115","#1a1d23","#8a97ff"], salbei:["#d9e6d6","#f6faf4","#177249"], sand:["#f4efe8","#fffcf7","#b0532e"] };
+  const sw = { auto:["#f3f3f6","#0f1115","#3f51d8"], hell:["#f3f3f6","#fff","#3f51d8"], dunkel:["#0f1115","#1a1d23","#8a97ff"], salbei:["#d9e6d6","#f6faf4","#177249"], sand:["#f4efe8","#fffcf7","#b0532e"], kathi:["#fbe8ee","#8dba95","#d9779a"] };
   return `<div class="sec">Darstellung auf diesem Handy</div><div class="card pad"><div class="themes">${Object.entries(THEMES).map(([k,l]) => `<button class="${th===k?"on":""}" data-act="theme" data-t="${k}"><div class="sw">${sw[k].map(x => `<i style="background:${x}"></i>`).join("")}</div>${l}</button>`).join("")}</div></div>
     <div class="sec">Namen</div><div class="card pad">
       <div class="flex" style="margin-bottom:8px">${av("a")}<input value="${esc(c.names.a)}" data-field="settings/names/a" aria-label="Name 1"></div>
