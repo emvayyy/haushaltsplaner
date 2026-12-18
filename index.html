@@ -144,7 +144,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218102423";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218103455";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -372,11 +372,11 @@ function vHeute(){
   const doneN = DAILY.filter(t => S.checks?.[dk]?.[t.id]).length;
   // Haushaltsaufgaben, die an diesem Tag fällig sind (heute: auch überfällige)
   const due = dayOff < 0 ? [] : HH.map(t => [t, hhState(t)]).filter(([,s]) => !s.done && (isToday ? s.isDue : s.due === dk)).sort((x,y) => x[1].days - y[1].days);
-  const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length + due.filter(([,s]) => s.owner === me()).length;
+  const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length + due.filter(([,s]) => s.owner === me()).length + (isToday && pillLow() && me() === PILL_OWNER ? 1 : 0);
   let h = `<div class="card pad"><div class="hero"><div class="ring" style="--p:${Math.round(doneN/DAILY.length*100)}"><b>${doneN}/${DAILY.length}</b></div>
     <div class="grow"><div class="big">${doneN === DAILY.length && !myOpen ? "Alles erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe":"Aufgaben"} für dich` : "Für dich nichts offen"}</div>
     <div class="s">${doneN} von ${DAILY.length} Katzenaufgaben erledigt${due.length ? ` · ${due.length} im Haushalt fällig` : ""}</div></div></div></div>`;
-  h += `<div class="sec">Katzen</div><div class="grid2">${DAILY.map(t => dailyTile(t, dk, isToday)).join("")}</div>`;
+  h += `<div class="sec">Katzen</div><div class="grid2">${DAILY.map(t => dailyTile(t, dk, isToday)).join("")}${isToday && pillLow() ? pillTile() : ""}</div>`;
   if (due.length) h += `<div class="sec">Im Haushalt fällig<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span></div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}</div>`;
   const wk = key(monday(d)), idx = (d.getDay()+6)%7, m = S.meals?.[wk]?.days?.[idx];
   h += `<div class="sec">Essen</div><div class="card"><div class="row tap" data-tab="essen">
@@ -388,6 +388,33 @@ function vHeute(){
   const tot = Math.max(1, cnt.a + cnt.b);
   h += `<div class="sec">Diese Woche erledigt</div><div class="card pad"><div class="score">${["a","b"].map(w => `<div><b class="nm ${w}">${cnt[w]}</b><span class="s">${esc(nm(w))}</span><div class="bar"><i style="width:${cnt[w]/tot*100}%;background:var(--${w})"></i></div></div>`).join("")}</div></div>`;
   return h;
+}
+
+/* ----- Katzentabletten-Vorrat: zählt pro abgehakter Tablette 0,5 herunter ----- */
+const PILLS_DEFAULT = { count: 148.5, asOf: "2026-12-18 11:33" };   // 28,5 im Blister + 2 × 60 auf Lager
+const PILL_LOW = 30, PILL_PACK = 60, PILL_OWNER = "b";             // Kathi bestellt
+const nowStamp = () => `${today()} ${nowT()}`;
+function pillCount(){
+  const P = S.pills || PILLS_DEFAULT; let c = P.count;
+  Object.entries(S.checks||{}).forEach(([dk, day]) => ["tab_m","tab_a"].forEach(id => { const x = day?.[id]; if (x && (x.ts && P.ts ? x.ts > P.ts : `${dk} ${x.at}` > P.asOf)) c -= 0.5; }));
+  return c;
+}
+const fmtN = n => n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+const pillLow = () => pillCount() <= PILL_LOW && !S.pills?.ordered;
+function pillTile(){
+  const c = pillCount();
+  return `<div class="tile late ${me()===PILL_OWNER?"mine":""}" data-act="pillOrder" role="button" aria-label="Tabletten bestellt">
+    <div class="top"><span class="chk">${I.check}</span>${av(PILL_OWNER)}</div>
+    <div class="t">Tabletten bestellen</div><div class="s">nur noch ${fmtN(c)} da</div></div>`;
+}
+function pillCard(){
+  const c = pillCount(), P = S.pills || {};
+  const lowIn = Math.max(0, Math.floor(c - PILL_LOW)), empty = key(addDays(new Date(), Math.floor(c)));
+  return `<div class="sec">Vorrat</div><div class="card pad"><div class="flex"><div class="grow"><div class="t">Katzentabletten</div>
+    <div class="s">${P.ordered ? `bestellt am ${short(P.ordered)} · ` : c <= PILL_LOW ? "jetzt bestellen · " : (lowIn < 1 ? "bald bestellen · " : `Bestellen in ca. ${lowIn} ${lowIn===1?"Tag":"Tagen"} · `)}reicht bis ca. ${short(empty)}</div></div>
+    <div style="text-align:right"><div class="big" style="font-size:24px;font-weight:750">${fmtN(c)}</div><div class="s">Tabletten</div></div></div>
+    <div class="flex" style="margin-top:10px"><button class="btn soft sm" data-act="pillAdd">${I.plus}Packung (${PILL_PACK}) dazu</button>
+    <span class="grow"></span><span class="s">Bestand</span><input type="number" inputmode="decimal" step="0.5" value="${c}" data-pills style="width:84px;text-align:right" aria-label="Bestand korrigieren"></div></div>`;
 }
 
 /* ----- Haushalt ----- */
@@ -415,6 +442,7 @@ function vHaushalt(){
   let h = "";
   CATS.forEach(cat => {
     const items = HH.filter(t => t.cat === cat).map(t => [t, hhState(t)]).sort((x,y) => (x[1].done - y[1].done) || (x[1].days - y[1].days));
+    if (cat === "Katzen") h += pillCard();
     h += `<div class="sec">${cat}</div><div class="card">`;
     items.forEach(([t, s]) => {
       const open = openDetails.has("hh-" + t.id);
@@ -753,9 +781,11 @@ document.addEventListener("click", e => {
   else if (a === "theme") LS.set("hp_theme", d.t);
   else if (a === "day") dayOff = +d.n === 0 ? 0 : dayOff + +d.n;
   else if (a === "week") weekOff = +d.n === 0 ? 0 : weekOff + +d.n;
-  else if (a === "daily") put(`checks/${d.d}/${d.id}`, S.checks?.[d.d]?.[d.id] ? null : { by: me(), at: nowT() });
+  else if (a === "daily") put(`checks/${d.d}/${d.id}`, S.checks?.[d.d]?.[d.id] ? null : { by: me(), at: nowT(), ts: Date.now() });
   else if (a === "kloSwap") put(`kloOwner/${d.d}`, flip(kloOwner(d.d) || "b"));
   else if (a === "hhDone") hhDone(d.id);
+  else if (a === "pillOrder") put("pills", { count: pillCount(), asOf: nowStamp(), ts: Date.now(), ordered: today() });
+  else if (a === "pillAdd") put("pills", { count: pillCount() + PILL_PACK, asOf: nowStamp(), ts: Date.now() });
   else if (a === "hhOwner"){ const t = HH.find(x => x.id === d.id), s = hhState(t); put(`hh/${d.id}/next`, { due: s.due, owner: flip(s.owner) }); }
   else if (a === "hhOpen"){ const k = "hh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
   else if (a === "hhBy"){ const l = S.hh?.[d.id]?.log?.[d.l]; if (l) put(`hh/${d.id}/log/${d.l}/by`, flip(l.by)); }
@@ -794,6 +824,7 @@ document.addEventListener("input", e => { if (e.target.matches("textarea.dish"))
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("textarea.dish")){ e.preventDefault(); e.target.blur(); } });
 document.addEventListener("change", e => {
   if (e.target.matches("[data-sugday]")){ sugDay = +e.target.value; return; }
+  if (e.target.matches("[data-pills]")){ const v = parseFloat(e.target.value.replace(",", ".")); if (v >= 0) put("pills", { count: v, asOf: nowStamp(), ts: Date.now(), ...(S.pills?.ordered && v <= PILL_LOW ? { ordered: S.pills.ordered } : {}) }); editing = false; return render(); }
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
   const f = e.target.dataset.field; if (!f) return;
