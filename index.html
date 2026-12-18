@@ -121,7 +121,7 @@ header .dnav .ib+.ib{margin-left:6px}
 .tile .t{line-height:1.25}
 .tile.mine{border-color:var(--acc)}.tile.mine::before{display:none}
 .tile.late{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
-.tile.done{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:color-mix(in srgb,var(--ok) 55%,transparent)}.tile.done .t{color:var(--ink);text-decoration:none}.tile.done .s{color:color-mix(in srgb,var(--ok) 70%,var(--ink))}
+.tile.done{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:color-mix(in srgb,var(--ok) 55%,transparent)}.tile.done .t{color:var(--ink);text-decoration:line-through;text-decoration-thickness:1.5px}.tile.done .s{color:color-mix(in srgb,var(--ok) 70%,var(--ink))}
 .scale{position:relative;margin:10px 0 4px}
 .trk{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px}.trk i{display:block;height:100%}
 .mk{position:absolute;top:-5px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 0 2px var(--card)}
@@ -144,7 +144,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218102331";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218102423";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
