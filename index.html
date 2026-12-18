@@ -43,6 +43,7 @@ nav button{flex:1;border:0;background:none;padding:9px 0 7px;font-size:11px;font
 nav button.on{color:var(--acc)}
 .sec{font-size:13px;font-weight:650;color:var(--mute);margin:22px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
 .sec:first-child{margin-top:6px}
+.sec .undo{display:flex;gap:6px;margin:-8px 0 -6px}.sec .undo .ib{width:34px;height:34px;border-radius:10px;color:var(--ink)}.sec .undo .ib svg{width:18px;height:18px}.sec .undo .ib:disabled{opacity:.3}
 .card{background:var(--card);border-radius:16px;padding:4px 14px;margin:0 0 10px}
 .card.pad{padding:14px}
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -162,7 +163,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218121636";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218131339";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -180,12 +181,12 @@ const DEFAULTS = { names: { a: "Marv", b: "Partnerin" }, katzenklo: { a: [1,3,5,
 
 /* Tägliche Aufgaben (Heute) */
 const DAILY = [
-  { id: "klo",    t: "Katzenklo",        due: 20, owner: "klo" },
+  { id: "fut_m",  t: "Futter morgens",   due: 10 },   // Reihenfolge wie im Alltag
   { id: "tab_m",  t: "Tablette morgens", due: 10 },
-  { id: "tab_a",  t: "Tablette abends",  due: 21 },
-  { id: "fut_m",  t: "Futter morgens",   due: 10 },
   { id: "fut_mi", t: "Futter mittags",   due: 15 },
   { id: "fut_a",  t: "Futter abends",    due: 20 },
+  { id: "tab_a",  t: "Tablette abends",  due: 21 },
+  { id: "klo",    t: "Katzenklo",        due: 20, owner: "klo" },
 ];
 /* Wiederkehrende Haushaltsaufgaben. every: [Anzahl, "w"=Wochen | "m"=Monate].
    anchor: fester Wochentag (0=So … 6=Sa), grace: Tage Kulanz bis "überfällig", first: erstes Fälligkeitsdatum */
@@ -214,6 +215,8 @@ const I = {
   einkauf: '<svg viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.3a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>',
   set: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  undo: '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>',
+  redo: '<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg>',
   left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -683,7 +686,7 @@ function vEinkauf(){
   setHead("Einkauf", total ? `${total} ${total===1?"Sache":"Sachen"} auf den Listen` : "Alles da");
   let h = `<div class="seg stores" style="margin-bottom:10px">${STORES.map(([k,l]) => `<button class="${shopStore===k?"on":""}" data-act="store" data-s="${k}">${l}${cnt(k)?` <span class="cnt">${cnt(k)}</span>`:""}</button>`).join("")}</div>`;
   h += `<form class="flex" data-form="add" style="margin-bottom:6px"><input name="t" placeholder="Was fehlt? (${STORES.find(x => x[0]===shopStore)[1]})" autocomplete="off" enterkeyhint="done" aria-label="Neuer Eintrag"><button class="btn" aria-label="Hinzufügen">${I.plus}</button></form>`;
-  h += `<div class="sec">Einkaufsliste ${STORES.find(x => x[0]===shopStore)[1]}</div><div class="card shoplist">`;
+  h += `<div class="sec"><span>Einkaufsliste ${STORES.find(x => x[0]===shopStore)[1]}</span><span class="undo"><button class="ib" data-act="shopUndo" ${undoS.length?"":"disabled"} aria-label="Rückgängig">${I.undo}</button><button class="ib" data-act="shopRedo" ${redoS.length?"":"disabled"} aria-label="Wiederholen">${I.redo}</button></span></div><div class="card shoplist">`;
   const rowH = (i, k) => {
     const pick = openDetails.has("sh-" + i.id);
     return `<div class="row srow" data-id="${i.id}">
@@ -705,6 +708,19 @@ function vEinkauf(){
       <button class="chk on" data-act="shop" data-id="${i.id}" aria-label="${esc(i.t)} wieder auf die Liste">${I.check}</button><div class="grow"><div class="t">${esc(i.t)}</div></div></div>`).join("")}</div>
       <button class="btn soft full" data-act="clear">Gekaufte entfernen</button>`;
   return h;
+}
+
+/* Rückgängig / Wiederholen für Abhaken und Löschen auf der Einkaufsliste (pro Gerät, bis zum Neuladen) */
+const undoS = [], redoS = [];
+function shopDo(ch){
+  if (!ch.length) return;
+  undoS.push(ch.map(([id, v]) => [id, S.shop?.[id] ?? null, v])); redoS.length = 0;
+  ch.forEach(([id, v]) => put(`shop/${id}`, v));
+}
+function shopStep(back){
+  const st = back ? undoS : redoS, e = st.pop(); if (!e) return;
+  e.forEach(([id, prev, next]) => put(`shop/${id}`, back ? prev : next));
+  (back ? redoS : undoS).push(e);
 }
 
 /* Ziehen zum Sortieren */
@@ -893,11 +909,12 @@ document.addEventListener("click", e => {
   else if (a === "ingDel"){ const L = ingrLines(S.meals?.[d.wk]?.days?.[d.i]); L.splice(+d.j, 1); put(`meals/${d.wk}/days/${d.i}/ingr`, L.length ? L.join("\n") : null); syncMeal(d.wk, d.i); }
   else if (a === "ingr"){ openDetails.has(d.k) ? openDetails.delete(d.k) : openDetails.add(d.k); }
   else if (a === "cook") put(`meals/${d.wk}/days/${d.i}/cook`, d.w === "n" ? null : d.w);
-  else if (a === "shop"){ const i = S.shop?.[d.id]; if (i) put(`shop/${d.id}`, { ...i, done: !i.done, doneTs: Date.now() }); }
+  else if (a === "shop"){ const i = S.shop?.[d.id]; if (i) shopDo([[d.id, { ...i, done: !i.done, doneTs: Date.now() }]]); }
+  else if (a === "shopUndo" || a === "shopRedo") shopStep(a === "shopUndo");
   else if (a === "shopPick"){ const k = "sh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
   else if (a === "shopCat"){ openDetails.delete("sh-" + d.id); setAisle(d.id, d.cat, Date.now()); }
-  else if (a === "del") put(`shop/${d.id}`, null);
-  else if (a === "clear") Object.entries(S.shop||{}).forEach(([id,i]) => { if (i.done && storeOf(i) === shopStore) put(`shop/${id}`, null); });
+  else if (a === "del") shopDo([[d.id, null]]);
+  else if (a === "clear") shopDo(Object.entries(S.shop||{}).filter(([,i]) => i.done && storeOf(i) === shopStore).map(([id]) => [id, null]));
   else if (a === "store"){ shopStore = d.s; }
   else if (a === "shopStore"){ openDetails.delete("sh-" + d.id); setStore(d.id, d.s); }
   else if (a === "klo"){
