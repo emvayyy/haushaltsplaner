@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218184552";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218185231";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -199,6 +199,7 @@ const HH = [
   { cat: "Bad",     id: "haare",       t: "Haare aus dem Duschabfluss",    every: [1,"m"], grace: 3, start: "a", startIn: 7 },
   { cat: "Bad",     id: "abluft",      t: "Abluftfilter reinigen",         every: [2,"m"], grace: 7, start: "b", startIn: 21 },
   { cat: "Katzen",  id: "brunnen",     t: "Filter vom Trinkbrunnen wechseln", every: [1,"w"], anchor: 6, grace: 1, start: "a" },
+  { cat: "Katzen",  id: "naepfe",      t: "Wassernäpfe spülen/tauschen",   every: [1,"w"], anchor: 3, grace: 1, start: "b", first: "2026-12-23" },
   { cat: "Katzen",  id: "streu",       t: "Katzenstreu komplett erneuern", every: [2,"m"], grace: 7, start: "b", startIn: 10 },
   { cat: "Wohnung", id: "bett",        t: "Bett frisch beziehen",          every: [1,"m"], grace: 3, start: "a", startIn: 3 },
   { cat: "Wohnung", id: "wischen",     t: "Wischen mit Dampfreiniger",     every: [1,"m"], grace: 3, start: "b", first: "2026-12-22" },
