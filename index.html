@@ -25,6 +25,7 @@
 [data-theme=kathi] .sec,[data-theme=kathi] .sh{color:#6f9c7c}
 [data-theme=kathi] nav button.on{color:#6f9c7c}
 [data-theme=sand]{--soon:#d39b2a;--bg:#f4efe8;--card:#fffcf7;--ink:#2b2520;--mute:#857a6e;--line:#e8dfd3;--acc:#b0532e;--accl:#f6e5da;--a:#33658a;--b:#b5446e;--warn:#c4381f;--warnl:#f8e1d9;--ok:#4c8a4a;--field:#f8f3ec}
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0;touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -157,7 +158,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218112238";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218112455";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -386,11 +387,16 @@ async function loadTemp(){
 const airMin = () => tempC != null && tempC < 5 ? 10 : 15;
 /* Timer der Uhr-App starten (pro Gerät): Android per Intent, iPhone über Kurzbefehl "Lüften 10" bzw. "Lüften 15" */
 const OS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "other";
-const devTimerOn = () => (LS.get("hp_devtimer") ?? (OS === "other" ? "0" : "1")) === "1";
+const devTimerOn = () => OS === "ios" && (LS.get("hp_devtimer") ?? "1") === "1";   // Android-Chrome darf keinen Uhr-Timer setzen
+/* Bildschirm wach halten, solange auf diesem Gerät ein Lüften-Timer läuft, damit der Ton sicher kommt */
+let wakeLock = null;
+async function keepAwake(on){
+  try { if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener?.("release", () => wakeLock = null); } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch { wakeLock = null; }
+}
+const myRunActive = () => Object.values(S.air||{}).some(day => Object.values(day||{}).some(r => r?.dev === DEVICE && !r.devTimer));
 function startDeviceTimer(min){
   if (!devTimerOn()) return;
-  if (OS === "android") location.href = `intent:#Intent;action=android.intent.action.SET_TIMER;i.android.intent.extra.alarm.LENGTH=${min*60};S.android.intent.extra.alarm.MESSAGE=L%C3%BCften;B.android.intent.extra.alarm.SKIP_UI=true;end`;
-  else if (OS === "ios") location.href = `shortcuts://run-shortcut?name=${encodeURIComponent("Lüften " + min)}`;
+  if (OS === "ios") location.href = `shortcuts://run-shortcut?name=${encodeURIComponent("Lüften " + min)}`;
 }
 const isWinter = d => [9,10,11,0,1,2,3].includes(d.getMonth());
 const mmss = ms => { const x = Math.max(0, Math.ceil(ms/1000)); return `${Math.floor(x/60)}:${pad(x%60)}`; };
@@ -434,6 +440,8 @@ setInterval(() => {
     }
   }));
   document.querySelectorAll("[data-cd]").forEach(el => el.textContent = mmss(+el.dataset.cd - Date.now()));
+  if (wakeLock && !myRunActive()) keepAwake(false);
+  else if (!wakeLock && myRunActive() && !document.hidden) keepAwake(true);
 }, 1000);
 
 function hhTile(t, s){
@@ -822,8 +830,8 @@ function vSettings(){
   const days = w => [1,2,3,4,5,6,0].map(i => `<button class="${c.katzenklo[w].includes(i)?"on "+w:""}" data-act="klo" data-w="${w}" data-d="${i}">${WD[i]}</button>`).join("");
   const sw = { auto:["#f3f3f6","#0f1115","#3f51d8"], hell:["#f3f3f6","#fff","#3f51d8"], dunkel:["#0f1115","#1a1d23","#8a97ff"], salbei:["#d9e6d6","#f6faf4","#177249"], sand:["#f4efe8","#fffcf7","#b0532e"], kathi:["#fbe8ee","#8dba95","#d9779a"] };
   return `<div class="sec">Darstellung auf diesem Handy</div><div class="card pad"><div class="themes">${Object.entries(THEMES).map(([k,l]) => `<button class="${th===k?"on":""}" data-act="theme" data-t="${k}"><div class="sw">${sw[k].map(x => `<i style="background:${x}"></i>`).join("")}</div>${l}</button>`).join("")}</div></div>
-    <div class="sec">Lüften-Timer auf diesem Handy</div><div class="card pad"><div class="seg">${[["1","Uhr-App-Timer starten"],["0","Nur in der App"]].map(([v,l]) => `<button class="${(devTimerOn()?"1":"0")===v?"on":""}" data-act="devTimer" data-v="${v}">${l}</button>`).join("")}</div>
-      <div class="s" style="margin-top:8px">${OS === "ios" ? "iPhone: Lege einmal in der Kurzbefehle-App zwei Kurzbefehle an, „Lüften 10“ und „Lüften 15“, jeweils mit der Aktion „Timer starten“ (10 bzw. 15 Minuten)." : OS === "android" ? "Android: Die Uhr-App startet den Timer direkt." : "Auf diesem Gerät gibt es keinen Uhr-App-Timer, es zählt nur die App."}</div></div>
+    <div class="sec">Lüften-Timer auf diesem Handy</div><div class="card pad"><div class="seg" ${OS==="ios"?"":"hidden"}>${[["1","Uhr-App-Timer starten"],["0","Nur in der App"]].map(([v,l]) => `<button class="${(devTimerOn()?"1":"0")===v?"on":""}" data-act="devTimer" data-v="${v}">${l}</button>`).join("")}</div>
+      <div class="s" style="margin-top:8px">${OS === "ios" ? "iPhone: Lege einmal in der Kurzbefehle-App zwei Kurzbefehle an, „Lüften 10“ und „Lüften 15“, jeweils mit der Aktion „Timer starten“ (10 bzw. 15 Minuten)." : "Auf diesem Handy zählt die App selbst. Während der Timer läuft, bleibt der Bildschirm an, und am Ende kommt ein leiser Ton mit Vibration."}</div></div>
     <div class="sec">Namen</div><div class="card pad">
       <div class="flex" style="margin-bottom:8px">${av("a")}<input value="${esc(c.names.a)}" data-field="settings/names/a" aria-label="Name 1"></div>
       <div class="flex">${av("b")}<input value="${esc(c.names.b)}" data-field="settings/names/b" aria-label="Name 2"></div></div>
@@ -864,7 +872,7 @@ document.addEventListener("click", e => {
   else if (a === "daily") put(`checks/${d.d}/${d.id}`, S.checks?.[d.d]?.[d.id] ? null : { by: me(), at: nowT(), ts: Date.now() });
   else if (a === "kloSwap") put(`kloOwner/${d.d}`, flip(kloOwner(d.d) || "b"));
   else if (a === "hhDone") hhDone(d.id);
-  else if (a === "airStart"){ unlockAudio(); const min = airMin(), dt = devTimerOn(); put(`air/${d.d}/${d.id}`, { start: Date.now(), by: me(), min, dev: DEVICE, devTimer: dt }); render(); startDeviceTimer(min); return; }
+  else if (a === "airStart"){ unlockAudio(); const min = airMin(), dt = devTimerOn(); put(`air/${d.d}/${d.id}`, { start: Date.now(), by: me(), min, dev: DEVICE, devTimer: dt }); if (!dt) keepAwake(true); render(); startDeviceTimer(min); return; }
   else if (a === "devTimer") LS.set("hp_devtimer", d.v);
   else if (a === "airDone"){ put(`checks/${d.d}/${d.id}`, { by: S.air?.[d.d]?.[d.id]?.by || me(), at: nowT(), ts: Date.now() }); put(`air/${d.d}/${d.id}`, null); }
   else if (a === "airSkip"){ put(`checks/${d.d}/${d.id}`, { by: me(), at: nowT(), ts: Date.now() }); }
