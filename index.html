@@ -142,7 +142,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218000304";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218001450";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -179,6 +179,7 @@ const HH = [
   { cat: "Katzen",  id: "streu",       t: "Katzenstreu komplett erneuern", every: [2,"m"], grace: 7, start: "b", startIn: 10 },
   { cat: "Wohnung", id: "bett",        t: "Bett frisch beziehen",          every: [1,"m"], grace: 3, start: "a", startIn: 3 },
   { cat: "Wohnung", id: "fenster",     t: "Fenster putzen",                every: [6,"m"], grace: 14, start: "b", first: "2027-03-15" },
+  { cat: "Wohnung", id: "wasser2026",  t: "Wasserzähler ablesen",          once: true, first: "2026-12-27", until: "2027-01-05", grace: 9, start: "a", every: [1,"w"] },
 ];
 const CATS = ["Bad", "Katzen", "Wohnung"];
 const WD = ["So","Mo","Di","Mi","Do","Fr","Sa"];
@@ -285,11 +286,11 @@ function hhState(t){
   const log = Object.entries(st.log||{}).map(([id, l]) => ({ id, ...l })).sort((x,y) => (y.date+(y.at||"")).localeCompare(x.date+(x.at||"")));
   const last = log[0] || (S.bad?.[t.id]?.last ? { ...S.bad[t.id].last, legacy: true } : null);
   const days = diff(due, today());
-  const late = days < -(t.grace||0);
-  return { due, owner, log, last, days, late, isDue: days <= 0 };
+  const done = !!(t.once && S.hh?.[t.id]?.next?.done), late = !done && days < -(t.grace||0);
+  return { due, owner, log, last, days, late, isDue: !done && days <= 0, done, until: t.until };
 }
-const everyTxt = t => { const [n,u] = t.every; return u === "w" ? (n === 1 ? (t.anchor!=null ? `jede Woche, ${WD_LONG[t.anchor]}` : "jede Woche") : `alle ${n} Wochen`) : (n === 1 ? "jeden Monat" : n === 6 ? "halbjährlich" : `alle ${n} Monate`); };
-const dueTxt = s => s.days < 0 ? `seit ${-s.days} ${-s.days===1?"Tag":"Tagen"} fällig` : s.days === 0 ? "heute fällig" : s.days === 1 ? "morgen fällig" : s.days < 14 ? `in ${s.days} Tagen` : `ab ${fmtDate(s.due)}${parse(s.due).getFullYear()!==new Date().getFullYear()?parse(s.due).getFullYear():""}`;
+const everyTxt = t => { if (t.once) return `einmalig, ${short(t.first)} bis ${short(t.until)}`; const [n,u] = t.every; return u === "w" ? (n === 1 ? (t.anchor!=null ? `jede Woche, ${WD_LONG[t.anchor]}` : "jede Woche") : `alle ${n} Wochen`) : (n === 1 ? "jeden Monat" : n === 6 ? "halbjährlich" : `alle ${n} Monate`); };
+const dueTxt = s => s.done ? "erledigt" : s.until && s.days <= 0 && !s.late ? `bis ${short(s.until)}` : s.days < 0 ? `seit ${-s.days} ${-s.days===1?"Tag":"Tagen"} fällig` : s.days === 0 ? "heute fällig" : s.days === 1 ? "morgen fällig" : s.days < 14 ? `in ${s.days} Tagen` : `ab ${fmtDate(s.due)}${parse(s.due).getFullYear()!==new Date().getFullYear()?parse(s.due).getFullYear():""}`;
 
 /* ---------- Ansicht ---------- */
 let view = "heute", dayOff = 0, weekOff = 0, editing = false, pending = false;
@@ -367,7 +368,7 @@ function vHeute(){
   $("hdr").innerHTML = `<div class="dnav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${I.left}</button><button data-act="day" data-n="1" aria-label="Nächster Tag">${I.right}</button>${hdrBtns()}</div>`;
   const doneN = DAILY.filter(t => S.checks?.[dk]?.[t.id]).length;
   // Haushaltsaufgaben, die an diesem Tag fällig sind (heute: auch überfällige)
-  const due = dayOff < 0 ? [] : HH.map(t => [t, hhState(t)]).filter(([,s]) => isToday ? s.isDue : s.due === dk).sort((x,y) => x[1].days - y[1].days);
+  const due = dayOff < 0 ? [] : HH.map(t => [t, hhState(t)]).filter(([,s]) => !s.done && (isToday ? s.isDue : s.due === dk)).sort((x,y) => x[1].days - y[1].days);
   const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length + due.filter(([,s]) => s.owner === me()).length;
   let h = `<div class="card pad"><div class="hero"><div class="ring" style="--p:${Math.round(doneN/DAILY.length*100)}"><b>${doneN}/${DAILY.length}</b></div>
     <div class="grow"><div class="big">${doneN === DAILY.length && !myOpen ? "Alles erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe":"Aufgaben"} für dich` : "Für dich nichts offen"}</div>
@@ -389,6 +390,12 @@ function vHeute(){
 /* ----- Haushalt ----- */
 const short = k => { const d = parse(k); return `${d.getDate()}.${d.getMonth()+1}.`; };
 function scale(t, s){
+  if (t.once){   // Zeitraum-Aufgabe: Vorlauf grau, Zeitraum grün/gelb, danach rot
+    const pre = 14, win = Math.max(1, diff(t.until, t.first)), post = 5, span = pre + win + post, startK = key(addDays(parse(t.first), -pre));
+    const pos = Math.max(0, Math.min(100, diff(today(), startK) / span * 100)), pct = x => (x/span*100).toFixed(1);
+    return `<div class="scale"><div class="trk"><i style="width:${pct(pre)}%;background:var(--line)"></i><i style="width:${pct(win*0.7)}%;background:var(--ok)"></i><i style="width:${pct(win*0.3)}%;background:var(--soon)"></i><i style="flex:1;background:var(--warn)"></i></div>${s.done ? "" : `<span class="mk" style="left:${pos}%"></span>`}</div>
+      <div class="sl"><span>${s.done && s.last ? `erledigt ${short(s.last.date)} ${esc(ini(s.last.by))}` : `ab ${short(t.first)}`}</span><span>bis ${short(t.until)}</span></div>`;
+  }
   // Skala vom letzten Mal (bzw. Intervallbeginn) bis nach der Fälligkeit
   const startK = s.last && s.last.date < s.due ? s.last.date : key(t.every[1]==="m" ? addMonths(parse(s.due), -t.every[0]) : addDays(parse(s.due), -7*t.every[0]));
   const total = Math.max(1, diff(s.due, startK)), tail = Math.max(t.grace||0, Math.round(total*0.3), 2), span = total + tail;
@@ -399,17 +406,17 @@ function scale(t, s){
     <span class="mk" style="left:${pos}%"></span></div>
     <div class="sl"><span>${s.last ? `zuletzt ${short(s.last.date)} ${esc(ini(s.last.by))}` : "noch nie"}</span><span>fällig ${short(s.due)}</span></div>`;
 }
-const stTxt = s => s.days < 0 ? `${-s.days} ${-s.days===1?"Tag":"Tage"} drüber` : s.days === 0 ? "heute" : s.days === 1 ? "morgen" : `in ${s.days} Tagen`;
+const stTxt = s => s.done ? "erledigt" : s.until && s.days <= 0 && !s.late ? `bis ${short(s.until)}` : s.days < 0 ? `${-s.days} ${-s.days===1?"Tag":"Tage"} drüber` : s.days === 0 ? "heute" : s.days === 1 ? "morgen" : `in ${s.days} Tagen`;
 function vHaushalt(){
   setHead("Haushalt", "Wiederkehrende Aufgaben");
   let h = "";
   CATS.forEach(cat => {
-    const items = HH.filter(t => t.cat === cat).map(t => [t, hhState(t)]).sort((x,y) => x[1].days - y[1].days);
+    const items = HH.filter(t => t.cat === cat).map(t => [t, hhState(t)]).sort((x,y) => (x[1].done - y[1].done) || (x[1].days - y[1].days));
     h += `<div class="sec">${cat}</div><div class="card">`;
     items.forEach(([t, s]) => {
       const open = openDetails.has("hh-" + t.id);
-      h += `<div class="row hhr ${s.late?"late":""} ${s.isDue && s.owner===me()?"mine":""}">
-        <button class="chk" data-act="hhDone" data-id="${t.id}" aria-label="${esc(t.t)} erledigt">${I.check}</button>
+      h += `<div class="row hhr ${s.late?"late":""} ${s.done?"done":""} ${s.isDue && s.owner===me()?"mine":""}">
+        <button class="chk ${s.done?"on":""}" data-act="hhDone" data-id="${t.id}" aria-label="${esc(t.t)} erledigt">${I.check}</button>
         <div class="grow tap" data-act="hhOpen" data-id="${t.id}"><div class="flex" style="justify-content:space-between"><span class="t">${t.t}</span><span class="pill ${s.late?"warn":s.isDue?"acc":""}">${stTxt(s)}</span></div>
           ${scale(t, s)}</div>
         ${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>`;
@@ -663,8 +670,9 @@ function vSettings(){
 /* ---------- Aktionen ---------- */
 function hhDone(id){
   const t = HH.find(x => x.id === id), s = hhState(t), lid = uid();
+  if (s.done) return;
   put(`hh/${id}/log/${lid}`, { date: today(), at: nowT(), by: me(), owner: s.owner, prev: { due: s.due, owner: s.owner } });
-  put(`hh/${id}/next`, { due: nextDue(today(), t), owner: flip(s.owner) });
+  put(`hh/${id}/next`, t.once ? { due: s.due, owner: s.owner, done: true } : { due: nextDue(today(), t), owner: flip(s.owner) });
 }
 function hhUndo(id, lid){
   const t = HH.find(x => x.id === id), s = hhState(t), l = S.hh?.[id]?.log?.[lid]; if (!l) return;
