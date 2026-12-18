@@ -144,7 +144,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218002617";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218101706";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -236,9 +236,10 @@ async function initStore(){
     const fdb = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
     const db = fdb.getDatabase(initializeApp(FIREBASE_CONFIG));
     const base = "households/" + HOUSEHOLD;
-    fdb.onValue(fdb.ref(db, base), snap => { S = snap.val() || {}; loaded = true; render(); });
+    fdb.onValue(fdb.ref(db, base), snap => { S = snap.val() || {}; loaded = true; linkLegacy(); render(); });
     fdb.onValue(fdb.ref(db, ".info/connected"), s => { online = !!s.val(); render(); });
     store = { set: (p, v) => fdb.set(fdb.ref(db, base + "/" + p), v) };
+    if (loaded){ linkLegacy(); render(); }
   } catch (e) { online = false; render(); }
 }
 const put = (p, v) => { setIn(S, p, v); store?.set(p, v); };
@@ -456,7 +457,7 @@ function vEssen(){
       <button class="ing ${open?"on":""} ${n?"has":""}" data-act="ingr" data-k="${k}" aria-label="Zutaten">${n ? n : I.list}</button>
       ${av(m.cook, `data-act="cookCycle" data-wk="${wk}" data-i="${i}"`)}</div>
       ${open ? `<div class="ingbox"><textarea placeholder="Zutaten, eine pro Zeile" data-field="meals/${wk}/days/${i}/ingr">${esc(m.ingr)}</textarea>
-        <button class="btn soft sm" data-act="toList" data-wk="${wk}" data-i="${i}" style="margin-top:8px">${I.plus}Auf die Einkaufsliste</button></div>` : ""}</div>`;
+        <div class="s" style="margin-top:6px">Landen automatisch auf der Einkaufsliste. Löschst du eine Zutat hier, verschwindet sie auch dort.</div></div>` : ""}</div>`;
   }
   h += `</div><div class="s" style="margin:0 4px">Kreis rechts antippen: wer kocht (wechselt zwischen ${esc(nm("a"))}, ${esc(nm("b"))} und offen). Das Symbol daneben öffnet die Zutaten.</div>`;
   return h;
@@ -519,11 +520,36 @@ function setStore(id, st){
 }
 const aisleOf = i => AISLES.some(([k]) => k === i.cat) ? i.cat : guessAisle(i.t);
 const ordOf = i => i.ord ?? i.ts ?? 0;
-function addShop(t, src, inStore){
+function addShop(t, src, inStore, from){
   const store = guessStore(t, inStore);
   if (inStore && inStore !== "rewe" && !S.storeLearn?.[normKey(t)]) put(`storeLearn/${normKey(t)}`, inStore);   // in DM/GoAsia eingetragen = merken
-  put(`shop/${uid()}`, { t, ts: Date.now(), ord: Date.now(), cat: guessAisle(t), store, ...(src ? { src } : {}) });
+  put(`shop/${uid()}`, { t, ts: Date.now(), ord: Date.now(), cat: guessAisle(t), store, ...(src ? { src } : {}), ...(from ? { from } : {}) });
   return store;
+}
+/* Zutaten im Wochenplan und Einkaufsliste synchron halten: neue Zutaten kommen auf die Liste,
+   gelöschte verschwinden wieder (sofern noch nicht im Wagen). */
+const ingrLines = m => (m?.ingr||"").split("\n").map(x => x.trim()).filter(Boolean);
+function syncMeal(wk, i){
+  const m = S.meals?.[wk]?.days?.[i] || {}, tag = `${wk}-${i}`;
+  const want = new Map(ingrLines(m).map(l => [normKey(l), l]));
+  const items = Object.entries(S.shop||{});
+  items.forEach(([id, it]) => {
+    if (it.from !== tag) return; const k = normKey(it.t);
+    if (!want.has(k)){ if (!it.done) put(`shop/${id}`, null); }
+    else { want.delete(k); if ((it.src||"") !== (m.dish||"")) put(`shop/${id}/src`, m.dish || null); }
+  });
+  const open = new Set(Object.values(S.shop||{}).filter(it => !it.done).map(it => normKey(it.t)));
+  want.forEach((l, k) => { if (!open.has(k)) addShop(l, m.dish || "", null, tag); });
+}
+let legacyDone = false;
+function linkLegacy(){   // Einträge aus der Zeit vor der Verknüpfung zuordnen oder entfernen
+  if (legacyDone || !store) return; legacyDone = true;
+  Object.entries(S.shop||{}).forEach(([id, it]) => {
+    if (!it.src || it.from || it.done) return;
+    let tag = null;
+    Object.entries(S.meals||{}).forEach(([wk, W]) => Object.entries(W.days||{}).forEach(([i, m]) => { if (m?.dish === it.src && ingrLines(m).some(l => normKey(l) === normKey(it.t))) tag = `${wk}-${i}`; }));
+    put(`shop/${id}` + (tag ? "/from" : ""), tag);
+  });
 }
 function setAisle(id, cat, ord){
   const i = S.shop?.[id]; if (!i) return;
@@ -745,12 +771,6 @@ document.addEventListener("click", e => {
   else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : null); }
   else if (a === "ingr"){ openDetails.has(d.k) ? openDetails.delete(d.k) : openDetails.add(d.k); }
   else if (a === "cook") put(`meals/${d.wk}/days/${d.i}/cook`, d.w === "n" ? null : d.w);
-  else if (a === "toList"){
-    const m = S.meals?.[d.wk]?.days?.[d.i]; const lines = (m?.ingr||"").split("\n").map(s => s.trim()).filter(Boolean);
-    const have = new Set(Object.values(S.shop||{}).filter(i => !i.done).map(i => i.t.toLowerCase()));
-    let added = 0; lines.forEach(t => { if (!have.has(t.toLowerCase())){ addShop(t, m.dish || ""); added++; } });
-    n.textContent = added ? `${added} hinzugefügt` : "Schon alles auf der Liste"; return;
-  }
   else if (a === "shop"){ const i = S.shop?.[d.id]; if (i) put(`shop/${d.id}`, { ...i, done: !i.done, doneTs: Date.now() }); }
   else if (a === "shopPick"){ const k = "sh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
   else if (a === "shopCat"){ openDetails.delete("sh-" + d.id); setAisle(d.id, d.cat, Date.now()); }
@@ -778,6 +798,7 @@ document.addEventListener("change", e => {
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
   const f = e.target.dataset.field; if (!f) return;
   let v = e.target.value.trim(); if (e.target.matches("textarea.dish")) v = v.replace(/\s*\n\s*/g, " "); put(f, v === "" ? null : (f.endsWith("shopDay") ? +v : v));
+  const mm = f.match(/^meals\/([^/]+)\/days\/(\d)\/(ingr|dish)$/); if (mm) syncMeal(mm[1], mm[2]);
 });
 document.addEventListener("submit", e => {
   e.preventDefault();
