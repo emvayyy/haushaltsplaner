@@ -162,7 +162,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218115408";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218121636";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -411,11 +411,11 @@ function airTile(t, dk, isToday){
   if (run){ const end = run.start + (run.min || AIR_MIN)*60e3;
     return `<div class="tile running" data-act="airDone" data-d="${dk}" data-id="${t.id}" role="button" aria-label="Lüften beenden">
       <div class="top"><span class="cd" data-cd="${end}">${mmss(end - Date.now())}</span>${av(run.by)}</div>
-      <div class="t">${t.t}</div><div class="s">läuft · tippen zum Beenden</div></div>`; }
+      <div class="t">${t.t}</div><div class="s">läuft</div></div>`; }
   const late = diff(today(), dk) > 0 || (isToday && new Date().getHours() >= t.due);
   return `<div class="tile ${late?"late":""}" data-act="airStart" data-d="${dk}" data-id="${t.id}" role="button" aria-label="${esc(t.t)}: Timer starten">
     <div class="top"><span class="chk play">${I.play}</span></div>
-    <div class="t">${t.t}</div><div class="s">${late ? "überfällig · " : ""}tippen: ${airMin()}-Min-Timer</div></div>`;
+    <div class="t">${t.t}</div><div class="s">${late ? "überfällig · " : ""}${airMin()} Min</div></div>`;
 }
 let actx = null;
 function unlockAudio(){ try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {} }
@@ -551,7 +551,6 @@ function vHaushalt(){
     });
     h += `</div>`;
   });
-  h += `<div class="s" style="margin:4px 4px 0">Tippe auf eine Aufgabe für Details. Der Kreis rechts zeigt, wer als Nächstes dran ist, und tauscht per Tipp.</div>`;
   return h;
 }
 
@@ -575,10 +574,9 @@ function vEssen(){
       <button class="ing ${open?"on":""} ${n?"has":""}" data-act="ingr" data-k="${k}" aria-label="Zutaten">${n ? n : I.list}</button>
       ${av(m.cook, `data-act="cookCycle" data-wk="${wk}" data-i="${i}"`)}</div>
       ${open ? `<div class="ingbox"><div class="chips">${ingrLines(m).map((l, j) => `<button class="chip" data-act="ingDel" data-wk="${wk}" data-i="${i}" data-j="${j}" aria-label="${esc(l)} löschen">${esc(l)}<span>×</span></button>`).join("")}
-        <input class="ingadd" data-wk="${wk}" data-i="${i}" placeholder="Zutat hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Zutat hinzufügen"></div>
-        <div class="s" style="margin-top:6px">Enter fügt die Zutat hinzu, Antippen einer Zutat löscht sie. Alles landet automatisch auf der Einkaufsliste.</div></div>` : ""}</div>`;
+        <input class="ingadd" data-wk="${wk}" data-i="${i}" placeholder="Zutat hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Zutat hinzufügen"></div></div>` : ""}</div>`;
   }
-  h += `</div><div class="s" style="margin:0 4px">Kreis rechts antippen: wer kocht (wechselt zwischen ${esc(nm("a"))}, ${esc(nm("b"))} und offen). Das Symbol daneben öffnet die Zutaten.</div>`;
+  h += `</div>`;
   return h;
 }
 
@@ -703,7 +701,6 @@ function vEinkauf(){
   });
   else h += `<div class="sh flat" data-cat="sonst"></div>` + open.sort((a,b) => ordOf(a) - ordOf(b)).map(i => rowH(i, "")).join("");
   h += `</div>`;
-  if (open.length) h += `<div class="s" style="margin:0 4px 10px">Zum Sortieren am Griff ziehen. Tippe auf einen Eintrag, um Laden${isRewe?" oder Bereich":""} zu ändern. Die App merkt sich das.</div>`;
   if (done.length) h += `<div class="sec">Im Wagen<span class="pill">${done.length}</span></div><div class="card">${done.map(i => `<div class="row done">
       <button class="chk on" data-act="shop" data-id="${i.id}" aria-label="${esc(i.t)} wieder auf die Liste">${I.check}</button><div class="grow"><div class="t">${esc(i.t)}</div></div></div>`).join("")}</div>
       <button class="btn soft full" data-act="clear">Gekaufte entfernen</button>`;
@@ -778,7 +775,7 @@ function sugCard(wk, mon, W){
     h += `<div class="sugbox"><div class="big">${esc(sug.name)}</div><div class="s">${sug.last ? `zuletzt ${fmtDate(sug.last)}` : "noch nicht gekocht"}${sug.n ? ` · ${sug.n}× im Plan` : ""}</div>
       <div class="flex" style="margin-top:10px"><select data-sugday style="flex:1">${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${i===sugDay?"selected":""}>${WD_LONG[(i+1)%7]}${W.days?.[i]?.dish ? " (belegt)" : ""}</option>`).join("")}</select>
       <button class="btn soft sm" data-act="sugTake" data-wk="${wk}">Eintragen</button></div></div>`;
-  } else if (!db.length) h += `<div class="s" style="margin-top:8px">Sobald ihr Gerichte in den Plan eintragt, landen sie hier automatisch.</div>`;
+  }
   h += `<details data-k="dishlist" ${openDetails.has("dishlist")?"open":""}><summary>Alle Gerichte</summary>
     <form class="flex" data-form="dish" style="margin:8px 0"><input name="d" placeholder="Gericht hinzufügen" autocomplete="off" aria-label="Gericht hinzufügen"><button class="btn sm" aria-label="Hinzufügen">${I.plus}</button></form>
     ${db.map(d => `<div class="flex" style="padding:5px 0;border-top:1px solid var(--line)"><span class="grow">${esc(d.name)}<span class="s"> ${d.last ? "· " + short(d.last) : ""}</span></span><button class="x" data-act="dishDel" data-k="${esc(d.k)}" aria-label="${esc(d.name)} entfernen">${I.x}</button></div>`).join("")}</details></div>`;
@@ -841,8 +838,7 @@ function vSettings(){
     <div class="sec">Dieses Handy gehört</div><div class="card pad"><div class="seg">${["a","b"].map(w => `<button class="${me()===w?"on "+w:""}" data-act="me" data-w="${w}">${esc(nm(w))}</button>`).join("")}</div></div>
     <div class="sec">Katzenklo-Tage</div><div class="card pad">
       <div class="s">${esc(nm("a"))}</div><div class="seg" style="margin:6px 0 12px">${days("a")}</div>
-      <div class="s">${esc(nm("b"))}</div><div class="seg" style="margin-top:6px">${days("b")}</div>
-      <div class="s" style="margin-top:10px">Einzelne Tage tauschst du direkt unter „Heute“ über den Kreis neben dem Katzenklo.</div></div>
+      <div class="s">${esc(nm("b"))}</div><div class="seg" style="margin-top:6px">${days("b")}</div></div>
     <div class="sec">Haushalt teilen</div><div class="card pad">
       <div class="s" style="margin-bottom:8px">Diesen Link auf dem anderen Handy öffnen (iPhone: in Safari), dann zum Home-Bildschirm hinzufügen.</div>
       <input readonly value="${esc(inviteLink())}" style="font-size:13px" aria-label="Einladungslink">
