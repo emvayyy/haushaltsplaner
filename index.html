@@ -104,6 +104,8 @@ details summary::-webkit-details-marker{display:none}
 .ing{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:var(--field);color:var(--mute);display:grid;place-items:center;padding:0;font:inherit;font-size:13px;font-weight:700}
 .ing svg{width:17px;height:17px}.ing.has{color:var(--acc);background:var(--accl)}.ing.on{outline:2px solid var(--acc)}
 .ingbox{padding:8px 0 4px 40px}
+.picks{gap:8px}.picks .av{width:34px;height:34px;font-size:14px}.av.off,.pair.off{opacity:.28}
+.pair{border:0;background:none;padding:0;display:flex}.pair .av{width:34px;height:34px;font-size:14px;box-shadow:0 0 0 2px var(--card)}.pair .av+.av{margin-left:-10px}
 .sugbox .big{font-size:20px;font-weight:700}
 .sugbox{margin-top:12px;padding:12px;border-radius:12px;background:var(--accl)}
 .btn svg{width:18px;height:18px}
@@ -138,7 +140,7 @@ details summary::-webkit-details-marker{display:none}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261217235852";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218000132";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -613,8 +615,10 @@ function vGeld(){
     ${absb ? `<button class="btn soft sm" data-act="settle" data-by="${debtor}" data-amt="${absb}">Ausgleichen</button>` : ""}</div></div>`;
   h += `<div class="sec">Neue Ausgabe</div><form class="card pad" data-form="exp">
     <div class="flex"><input name="t" placeholder="Wofür?" autocomplete="off" aria-label="Wofür"><input name="amt" inputmode="decimal" placeholder="0,00 €" autocomplete="off" style="flex:0 0 104px;text-align:right" aria-label="Betrag"></div>
-    <div class="s" style="margin:10px 0 4px">Bezahlt von</div><div class="seg">${["a","b"].map(w => `<button type="button" class="${expDraft.by===w?"on "+w:""}" data-act="expBy" data-w="${w}">${esc(nm(w))}</button>`).join("")}</div>
-    <div class="s" style="margin:10px 0 4px">Für</div><div class="seg">${[["both","Beide (50/50)"],["a","Nur " + nm("a")],["b","Nur " + nm("b")]].map(([k,l]) => `<button type="button" class="${expDraft.for===k?"on "+(k==="both"?"":k):""}" data-act="expFor" data-f="${k}">${esc(l)}</button>`).join("")}</div>
+    <div class="flex picks" style="margin-top:12px"><span class="s">Bezahlt</span>${["a","b"].map(w => `<button type="button" class="av ${w} ${expDraft.by===w?"":"off"}" data-act="expBy" data-w="${w}" aria-label="Bezahlt von ${esc(nm(w))}">${esc(ini(w))}</button>`).join("")}
+      <span class="s" style="margin-left:auto">Für</span>
+      <button type="button" class="pair ${expDraft.for==="both"?"":"off"}" data-act="expFor" data-f="both" aria-label="Für beide, 50/50"><span class="av a">${esc(ini("a"))}</span><span class="av b">${esc(ini("b"))}</span></button>
+      ${["a","b"].map(w => `<button type="button" class="av ${w} ${expDraft.for===w?"":"off"}" data-act="expFor" data-f="${w}" aria-label="Nur für ${esc(nm(w))}">${esc(ini(w))}</button>`).join("")}</div>
     <button class="btn full" style="margin-top:12px">Speichern</button></form>`;
   const list = Object.entries(S.money||{}).map(([id, x]) => ({ id, ...x })).sort((x,y) => (y.date+y.ts).localeCompare(x.date+x.ts));
   let lastM = "";
