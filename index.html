@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218185359";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218225628";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -386,16 +386,16 @@ function dailyTile(t, dk, isToday){
     <div class="top"><span class="chk ${c?"on":""}">${I.check}</span>${owner ? av(owner, `data-act="kloSwap" data-d="${dk}"`) : ""}</div>
     <div class="t">${t.t}</div><div class="s">${sub}</div></div>`;
 }
-/* ----- Querlüften im Winter (Oktober bis April), mit 15-Minuten-Timer ----- */
+/* ----- Querlüften im Winter (Oktober bis April), mit Timer (5 Min unter 5 °C, sonst 10) ----- */
 const AIR = [ { id: "luft_m", t: "Lüften morgens", due: 11 }, { id: "luft_a", t: "Lüften abends", due: 21 } ];
-const AIR_MIN = 15;
+const AIR_MIN = 10;
 /* Außentemperatur Trier (Open-Meteo, ohne Konto): unter 5 °C nur 10 Minuten lüften */
 let tempC = null, tempAt = 0;
 async function loadTemp(){
   if (Date.now() - tempAt < 20*60e3) return; tempAt = Date.now();
   try { const j = await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=49.75&longitude=6.64&current=temperature_2m&timezone=Europe%2FBerlin")).json(); tempC = j?.current?.temperature_2m ?? null; render(); } catch { tempAt = 0; }
 }
-const airMin = () => tempC != null && tempC < 5 ? 10 : 15;
+const airMin = () => tempC != null && tempC < 5 ? 5 : 10;
 /* Timer der Uhr-App starten (pro Gerät): Android per Intent, iPhone über Kurzbefehl "Lüften 10" bzw. "Lüften 15" */
 const OS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "other";
 const devTimerOn = () => false;   // Marvs Wunsch: Timer nur in der App (Uhr-App-Variante deaktiviert)
