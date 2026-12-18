@@ -157,7 +157,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218110202";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218112238";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -232,6 +232,7 @@ let HOUSEHOLD = null;
 HOUSEHOLD = LS.get("hp_code") || cookieCode();
 if (HOUSEHOLD){ saveCode(HOUSEHOLD); if (location.hash.slice(1) !== HOUSEHOLD) history.replaceState(null, "", location.pathname + "#" + HOUSEHOLD); }
 try { navigator.storage?.persist?.(); } catch {}
+const DEVICE = LS.get("hp_dev") || (() => { const x = Math.random().toString(36).slice(2, 10); LS.set("hp_dev", x); return x; })();
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 const inviteLink = () => location.origin + location.pathname + "#" + HOUSEHOLD;
 
@@ -376,20 +377,35 @@ function dailyTile(t, dk, isToday){
 /* ----- Querlüften im Winter (Oktober bis April), mit 15-Minuten-Timer ----- */
 const AIR = [ { id: "luft_m", t: "Lüften morgens", due: 11 }, { id: "luft_a", t: "Lüften abends", due: 21 } ];
 const AIR_MIN = 15;
+/* Außentemperatur Trier (Open-Meteo, ohne Konto): unter 5 °C nur 10 Minuten lüften */
+let tempC = null, tempAt = 0;
+async function loadTemp(){
+  if (Date.now() - tempAt < 20*60e3) return; tempAt = Date.now();
+  try { const j = await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=49.75&longitude=6.64&current=temperature_2m&timezone=Europe%2FBerlin")).json(); tempC = j?.current?.temperature_2m ?? null; render(); } catch { tempAt = 0; }
+}
+const airMin = () => tempC != null && tempC < 5 ? 10 : 15;
+/* Timer der Uhr-App starten (pro Gerät): Android per Intent, iPhone über Kurzbefehl "Lüften 10" bzw. "Lüften 15" */
+const OS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "other";
+const devTimerOn = () => (LS.get("hp_devtimer") ?? (OS === "other" ? "0" : "1")) === "1";
+function startDeviceTimer(min){
+  if (!devTimerOn()) return;
+  if (OS === "android") location.href = `intent:#Intent;action=android.intent.action.SET_TIMER;i.android.intent.extra.alarm.LENGTH=${min*60};S.android.intent.extra.alarm.MESSAGE=L%C3%BCften;B.android.intent.extra.alarm.SKIP_UI=true;end`;
+  else if (OS === "ios") location.href = `shortcuts://run-shortcut?name=${encodeURIComponent("Lüften " + min)}`;
+}
 const isWinter = d => [9,10,11,0,1,2,3].includes(d.getMonth());
 const mmss = ms => { const x = Math.max(0, Math.ceil(ms/1000)); return `${Math.floor(x/60)}:${pad(x%60)}`; };
 function airTile(t, dk, isToday){
   const c = S.checks?.[dk]?.[t.id], run = S.air?.[dk]?.[t.id];
   if (c) return `<div class="tile done" data-act="daily" data-d="${dk}" data-id="${t.id}" role="button" aria-label="${esc(t.t)} zurücksetzen">
     <div class="top"><span class="chk on">${I.check}</span></div><div class="t">${t.t}</div><div class="s">${nameTag(c.by)} · ${c.at}</div></div>`;
-  if (run){ const end = run.start + AIR_MIN*60e3;
+  if (run){ const end = run.start + (run.min || AIR_MIN)*60e3;
     return `<div class="tile running" data-act="airDone" data-d="${dk}" data-id="${t.id}" role="button" aria-label="Lüften beenden">
       <div class="top"><span class="cd" data-cd="${end}">${mmss(end - Date.now())}</span>${av(run.by)}</div>
       <div class="t">${t.t}</div><div class="s">läuft · tippen zum Beenden</div></div>`; }
   const late = diff(today(), dk) > 0 || (isToday && new Date().getHours() >= t.due);
   return `<div class="tile ${late?"late":""}" data-act="airStart" data-d="${dk}" data-id="${t.id}" role="button" aria-label="${esc(t.t)}: Timer starten">
     <div class="top"><span class="chk play">${I.play}</span><button class="skip" data-act="airSkip" data-d="${dk}" data-id="${t.id}">schon erledigt</button></div>
-    <div class="t">${t.t}</div><div class="s">${late ? "überfällig · " : ""}tippen: ${AIR_MIN}-Min-Timer</div></div>`;
+    <div class="t">${t.t}</div><div class="s">${late ? "überfällig · " : ""}tippen: ${airMin()}-Min-Timer</div></div>`;
 }
 let actx = null;
 function unlockAudio(){ try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {} }
@@ -408,12 +424,12 @@ function chime(){   // leiser, sanfter Dreiklang, zweimal
 const airFinished = new Set();
 setInterval(() => {
   Object.entries(S.air||{}).forEach(([dk, day]) => Object.entries(day||{}).forEach(([id, run]) => {
-    if (!run?.start) return; const end = run.start + AIR_MIN*60e3, k = dk + id;
+    if (!run?.start) return; const end = run.start + (run.min || AIR_MIN)*60e3, k = dk + id;
     if (Date.now() >= end && !airFinished.has(k)){
       airFinished.add(k);
       if (!S.checks?.[dk]?.[id]) put(`checks/${dk}/${id}`, { by: run.by, at: nowT(), ts: Date.now() });
       put(`air/${dk}/${id}`, null);
-      if (Date.now() - end < 60e3){ chime(); toast("Lüften fertig: Fenster schließen"); }
+      if (Date.now() - end < 60e3 && run.dev === DEVICE && !run.devTimer){ chime(); toast("Lüften fertig: Fenster schließen"); }
       render();
     }
   }));
@@ -438,7 +454,7 @@ function vHeute(){
     <div class="grow"><div class="big">${doneN === DAILY.length && !myOpen ? "Alles erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe":"Aufgaben"} für dich` : "Für dich nichts offen"}</div>
     <div class="s">${doneN} von ${DAILY.length} Katzenaufgaben erledigt${due.length ? ` · ${due.length} im Haushalt fällig` : ""}</div></div></div></div>`;
   h += `<div class="sec">Katzen</div><div class="grid2">${DAILY.map(t => dailyTile(t, dk, isToday)).join("")}${isToday && pillLow() ? pillTile() : ""}</div>`;
-  if (isWinter(d)) h += `<div class="sec">Querlüften</div><div class="grid2">${AIR.map(t => airTile(t, dk, isToday)).join("")}</div>`;
+  if (isWinter(d)) h += `<div class="sec">Querlüften<span class="pill">${tempC != null ? `Trier ${fmtN(tempC)} °C · ${airMin()} Min` : `${airMin()} Min`}</span></div><div class="grid2">${AIR.map(t => airTile(t, dk, isToday)).join("")}</div>`;
   if (due.length) h += `<div class="sec">Im Haushalt fällig<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span></div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}</div>`;
   const wk = key(monday(d)), idx = (d.getDay()+6)%7, m = S.meals?.[wk]?.days?.[idx];
   h += `<div class="sec">Essen</div><div class="card"><div class="row tap" data-tab="essen">
@@ -806,6 +822,8 @@ function vSettings(){
   const days = w => [1,2,3,4,5,6,0].map(i => `<button class="${c.katzenklo[w].includes(i)?"on "+w:""}" data-act="klo" data-w="${w}" data-d="${i}">${WD[i]}</button>`).join("");
   const sw = { auto:["#f3f3f6","#0f1115","#3f51d8"], hell:["#f3f3f6","#fff","#3f51d8"], dunkel:["#0f1115","#1a1d23","#8a97ff"], salbei:["#d9e6d6","#f6faf4","#177249"], sand:["#f4efe8","#fffcf7","#b0532e"], kathi:["#fbe8ee","#8dba95","#d9779a"] };
   return `<div class="sec">Darstellung auf diesem Handy</div><div class="card pad"><div class="themes">${Object.entries(THEMES).map(([k,l]) => `<button class="${th===k?"on":""}" data-act="theme" data-t="${k}"><div class="sw">${sw[k].map(x => `<i style="background:${x}"></i>`).join("")}</div>${l}</button>`).join("")}</div></div>
+    <div class="sec">Lüften-Timer auf diesem Handy</div><div class="card pad"><div class="seg">${[["1","Uhr-App-Timer starten"],["0","Nur in der App"]].map(([v,l]) => `<button class="${(devTimerOn()?"1":"0")===v?"on":""}" data-act="devTimer" data-v="${v}">${l}</button>`).join("")}</div>
+      <div class="s" style="margin-top:8px">${OS === "ios" ? "iPhone: Lege einmal in der Kurzbefehle-App zwei Kurzbefehle an, „Lüften 10“ und „Lüften 15“, jeweils mit der Aktion „Timer starten“ (10 bzw. 15 Minuten)." : OS === "android" ? "Android: Die Uhr-App startet den Timer direkt." : "Auf diesem Gerät gibt es keinen Uhr-App-Timer, es zählt nur die App."}</div></div>
     <div class="sec">Namen</div><div class="card pad">
       <div class="flex" style="margin-bottom:8px">${av("a")}<input value="${esc(c.names.a)}" data-field="settings/names/a" aria-label="Name 1"></div>
       <div class="flex">${av("b")}<input value="${esc(c.names.b)}" data-field="settings/names/b" aria-label="Name 2"></div></div>
@@ -846,7 +864,8 @@ document.addEventListener("click", e => {
   else if (a === "daily") put(`checks/${d.d}/${d.id}`, S.checks?.[d.d]?.[d.id] ? null : { by: me(), at: nowT(), ts: Date.now() });
   else if (a === "kloSwap") put(`kloOwner/${d.d}`, flip(kloOwner(d.d) || "b"));
   else if (a === "hhDone") hhDone(d.id);
-  else if (a === "airStart"){ unlockAudio(); put(`air/${d.d}/${d.id}`, { start: Date.now(), by: me() }); }
+  else if (a === "airStart"){ unlockAudio(); const min = airMin(), dt = devTimerOn(); put(`air/${d.d}/${d.id}`, { start: Date.now(), by: me(), min, dev: DEVICE, devTimer: dt }); render(); startDeviceTimer(min); return; }
+  else if (a === "devTimer") LS.set("hp_devtimer", d.v);
   else if (a === "airDone"){ put(`checks/${d.d}/${d.id}`, { by: S.air?.[d.d]?.[d.id]?.by || me(), at: nowT(), ts: Date.now() }); put(`air/${d.d}/${d.id}`, null); }
   else if (a === "airSkip"){ put(`checks/${d.d}/${d.id}`, { by: me(), at: nowT(), ts: Date.now() }); }
   else if (a === "pillOrder") put("pills", { count: pillCount(), asOf: nowStamp(), ts: Date.now(), ordered: today() });
@@ -976,7 +995,8 @@ checkUpdate();
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (CODE_RE.test(h) && h !== HOUSEHOLD){ saveCode(h); location.reload(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", render);
 document.addEventListener("visibilitychange", () => { if (!document.hidden){ render(); checkUpdate(); } });
-setInterval(render, 60000);
+setInterval(() => { loadTemp(); render(); }, 60000);
+loadTemp();
 initStore();
 </script>
 </body>
