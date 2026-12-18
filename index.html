@@ -20,7 +20,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{padding:calc(env(safe-area-inset-top) + 14px) 18px 6px;display:flex;align-items:flex-end;gap:10px}
-header .ttl{flex:1}
+header .ttl{flex:1;min-width:0}header .sub{overflow:hidden;text-overflow:ellipsis}
 header h1{font-size:32px;line-height:1.1;margin:0;font-weight:750;letter-spacing:-.02em}
 header .sub{color:var(--mute);font-size:15px;margin-top:2px;white-space:nowrap}
 header .dnav button{width:34px;height:34px}header .dnav .ib{width:40px;height:40px;margin-left:4px}header .dnav{align-items:center}
@@ -106,6 +106,8 @@ details summary::-webkit-details-marker{display:none}
 .ingbox{padding:8px 0 4px 40px}
 .picks{gap:8px}.picks .av{width:34px;height:34px;font-size:14px}.av.off,.pair.off{opacity:.28}
 .pair{border:0;background:none;padding:0;display:flex}.pair .av{width:34px;height:34px;font-size:14px;box-shadow:0 0 0 2px var(--card)}.pair .av+.av{margin-left:-10px}
+.upd{position:relative}.upd.new{background:var(--acc);color:#fff}.upd.new::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--acc)}
+header .dnav .ib+.ib{margin-left:6px}
 .sugbox .big{font-size:20px;font-weight:700}
 .sugbox{margin-top:12px;padding:12px;border-radius:12px;background:var(--accl)}
 .btn svg{width:18px;height:18px}
@@ -134,13 +136,13 @@ details summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1 id="title">Heute</h1><div class="sub" id="sub"></div></div><div id="hdr"></div></header>
+<header><div class="ttl"><h1 id="title" data-act="titleTap">Heute</h1><div class="sub" id="sub"></div></div><div id="hdr"></div></header>
 <main id="wrap"><div id="app"></div></main>
 <nav id="nav" hidden></nav>
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218000132";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218000304";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -198,6 +200,7 @@ const I = {
   list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></svg>',
   dice: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="15" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="9" cy="15" r=".9"/></svg>',
   geld: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg>',
+  reload: '<svg viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 1 17.7 6"/><path d="M20 4v4.5h-4.5"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
@@ -309,7 +312,7 @@ function render(){
   if (!me()) return renderWho();
   nav.hidden = false;
   nav.innerHTML = TABS.map(([v,l]) => `<button data-tab="${v}" class="${view===v?"on":""}">${I[v]}${l}</button>`).join("");
-  $("hdr").innerHTML = `<button class="ib" data-act="settings" aria-label="Einstellungen">${I.set}</button>`;
+  $("hdr").innerHTML = `<div class="dnav">${hdrBtns()}</div>`;
   let h = "";
   if (!online) h += `<div class="banner">Keine Verbindung. Änderungen werden übertragen, sobald wieder Netz da ist.</div>`;
   else if (!loaded) h += `<div class="empty">Lade Daten …</div>`;
@@ -361,7 +364,7 @@ function hhTile(t, s){
 function vHeute(){
   const d = addDays(new Date(), dayOff), dk = key(d), isToday = dayOff === 0;
   setHead(isToday ? "Heute" : dayOff === -1 ? "Gestern" : dayOff === 1 ? "Morgen" : WD_LONG[d.getDay()], isToday ? longDate(d) : `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`);
-  $("hdr").innerHTML = `<div class="dnav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${I.left}</button>${!isToday?`<button class="txt" data-act="day" data-n="0">Heute</button>`:""}<button data-act="day" data-n="1" aria-label="Nächster Tag">${I.right}</button><button class="ib" data-act="settings" aria-label="Einstellungen">${I.set}</button></div>`;
+  $("hdr").innerHTML = `<div class="dnav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${I.left}</button><button data-act="day" data-n="1" aria-label="Nächster Tag">${I.right}</button>${hdrBtns()}</div>`;
   const doneN = DAILY.filter(t => S.checks?.[dk]?.[t.id]).length;
   // Haushaltsaufgaben, die an diesem Tag fällig sind (heute: auch überfällige)
   const due = dayOff < 0 ? [] : HH.map(t => [t, hhState(t)]).filter(([,s]) => isToday ? s.isDue : s.due === dk).sort((x,y) => x[1].days - y[1].days);
@@ -672,6 +675,8 @@ document.addEventListener("click", e => {
   const n = e.target.closest("[data-act],[data-tab]"); if (!n) return;
   if (n.dataset.tab){ view = n.dataset.tab; dayOff = 0; weekOff = 0; window.scrollTo(0,0); return render(); }
   const a = n.dataset.act, d = n.dataset;
+  if (a === "titleTap"){ if (view !== "heute" || !dayOff) return; dayOff = 0; return render(); }
+  if (a === "update"){ location.replace(location.pathname + "?v=" + (updateAvail || Date.now()) + location.hash); return; }
   if (a === "settings"){ view = view === "settings" ? "heute" : "settings"; window.scrollTo(0,0); }
   else if (a === "me") LS.set("hp_me", d.w);
   else if (a === "theme") LS.set("hp_theme", d.t);
@@ -792,14 +797,17 @@ function swEnd(){
 document.addEventListener("touchend", swEnd);
 document.addEventListener("touchcancel", swEnd);
 
-/* Automatische Aktualisierung: iOS hält Home-Bildschirm-Apps lange im Zwischenspeicher.
-   Beim Öffnen wird version.txt frisch geladen; ist sie neuer, lädt die App sich mit neuer Adresse neu. */
+/* Update-Knopf: iOS hält Home-Bildschirm-Apps lange im Zwischenspeicher. Die App fragt version.txt
+   frisch ab und markiert den Knopf, wenn es eine neue Version gibt. Neu geladen wird nur per Tipp. */
+let updateAvail = null;
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), { cache: "no-store" })).text()).trim();
-    if (v && v !== APP_VERSION && LS.get("hp_tried") !== v){ LS.set("hp_tried", v); location.replace(location.pathname + "?v=" + v + location.hash); }
+    const was = updateAvail; updateAvail = v && v !== APP_VERSION ? v : null;
+    if (was !== updateAvail) render();
   } catch {}
 }
+const hdrBtns = () => `<button class="ib upd ${updateAvail?"new":""}" data-act="update" aria-label="${updateAvail?"Update verfügbar, jetzt laden":"Nach Updates suchen"}">${I.reload}</button><button class="ib" data-act="settings" aria-label="Einstellungen">${I.set}</button>`;
 checkUpdate();
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (CODE_RE.test(h) && h !== HOUSEHOLD){ saveCode(h); location.reload(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", render);
