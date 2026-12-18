@@ -162,7 +162,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218113034";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261218115408";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -414,7 +414,7 @@ function airTile(t, dk, isToday){
       <div class="t">${t.t}</div><div class="s">läuft · tippen zum Beenden</div></div>`; }
   const late = diff(today(), dk) > 0 || (isToday && new Date().getHours() >= t.due);
   return `<div class="tile ${late?"late":""}" data-act="airStart" data-d="${dk}" data-id="${t.id}" role="button" aria-label="${esc(t.t)}: Timer starten">
-    <div class="top"><span class="chk play">${I.play}</span><button class="skip" data-act="airSkip" data-d="${dk}" data-id="${t.id}">schon erledigt</button></div>
+    <div class="top"><span class="chk play">${I.play}</span></div>
     <div class="t">${t.t}</div><div class="s">${late ? "überfällig · " : ""}tippen: ${airMin()}-Min-Timer</div></div>`;
 }
 let actx = null;
