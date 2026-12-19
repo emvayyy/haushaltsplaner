@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261218225628";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261219134344";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -468,13 +468,13 @@ function vHeute(){
   const doneN = DAILY.filter(t => S.checks?.[dk]?.[t.id]).length;
   // Haushaltsaufgaben, die an diesem Tag fällig sind (heute: auch überfällige)
   const due = dayOff < 0 ? [] : HH.map(t => [t, hhState(t)]).filter(([,s]) => !s.done && (isToday ? s.isDue : s.due === dk)).sort((x,y) => x[1].days - y[1].days);
-  const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length + due.filter(([,s]) => s.owner === me()).length + (isToday && pillLow() && me() === PILL_OWNER ? 1 : 0);
+  const myOpen = DAILY.filter(t => !S.checks?.[dk]?.[t.id] && t.owner === "klo" && kloOwner(dk) === me()).length + due.filter(([,s]) => s.owner === me()).length + (isToday && pillLow() && me() === PILL_OWNER ? 1 : 0) + (isToday && filtLow() && me() === PILL_OWNER ? 1 : 0);
   let h = `<div class="card pad"><div class="hero"><div class="ring" style="--p:${Math.round(doneN/DAILY.length*100)}"><b>${doneN}/${DAILY.length}</b></div>
     <div class="grow"><div class="big">${doneN === DAILY.length && !myOpen ? "Alles erledigt" : myOpen ? `${myOpen} ${myOpen===1?"Aufgabe":"Aufgaben"} für dich` : "Für dich nichts offen"}</div>
     <div class="s">${doneN} von ${DAILY.length} Katzenaufgaben erledigt${due.length ? ` · ${due.length} im Haushalt fällig` : ""}</div></div></div></div>`;
   if (due.length) h += `<div class="sec">Im Haushalt fällig<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span></div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}</div>`;
   const cat = ids => ids.map(id => dailyTile(DAILY.find(t => t.id === id), dk, isToday)).join("");
-  h += `<div class="sec">Katzen</div><div class="gcat"><div class="g1">${cat(["klo"])}</div><div class="g3">${cat(["fut_m","fut_mi","fut_a"])}</div><div class="g2">${cat(["tab_m","tab_a"])}</div>${isToday && pillLow() ? `<div class="g1">${pillTile()}</div>` : ""}</div>`;
+  h += `<div class="sec">Katzen</div><div class="gcat"><div class="g1">${cat(["klo"])}</div><div class="g3">${cat(["fut_m","fut_mi","fut_a"])}</div><div class="g2">${cat(["tab_m","tab_a"])}</div>${isToday && pillLow() ? `<div class="g1">${pillTile()}</div>` : ""}${isToday && filtLow() ? `<div class="g1">${filtTile()}</div>` : ""}</div>`;
   if (isWinter(d)) h += `<div class="sec">Querlüften<span class="pill">${tempC != null ? `Trier ${fmtN(tempC)} °C · ${airMin()} Min` : `${airMin()} Min`}</span></div><div class="grid2">${AIR.map(t => airTile(t, dk, isToday)).join("")}</div>`;
   const wk = key(monday(d)), idx = (d.getDay()+6)%7, m = S.meals?.[wk]?.days?.[idx];
   h += `<div class="sec">Essen</div><div class="card"><div class="row tap" data-tab="essen">
@@ -535,12 +535,33 @@ function scale(t, s){
     <div class="sl"><span>${s.last ? `zuletzt ${short(s.last.date)} ${esc(ini(s.last.by))}` : "noch nie"}</span><span>fällig ${short(s.due)}</span></div>`;
 }
 const stTxt = s => s.done ? "erledigt" : s.until && s.days <= 0 && !s.late ? `bis ${short(s.until)}` : s.days < 0 ? `${-s.days} ${-s.days===1?"Tag":"Tage"} drüber` : s.days === 0 ? "heute" : s.days === 1 ? "morgen" : `in ${s.days} Tagen`;
+/* ----- Brunnenfilter-Vorrat: jedes Abhaken von "Filter vom Trinkbrunnen wechseln" verbraucht einen ----- */
+const FILT_DEFAULT = { count: 7, asOf: "2026-12-19 23:59" };   // 19.12.: neuer Filter schon raus, 7 auf Lager
+const FILT_LOW = 3;
+function filtCount(){
+  const F = S.filters || FILT_DEFAULT;
+  return F.count - Object.values(S.hh?.brunnen?.log||{}).filter(l => l.ts && F.ts ? l.ts > F.ts : `${l.date} ${l.at||"00:00"}` > F.asOf).length;
+}
+const filtLow = () => filtCount() <= FILT_LOW && !S.filters?.ordered;
+const filtSet = (count, extra = {}) => put("filters", { count, asOf: nowStamp(), ts: Date.now(), ...extra });
+function filtTile(){
+  return `<div class="tile late ${me()===PILL_OWNER?"mine":""}" data-act="filtOrder" role="button" aria-label="Brunnenfilter bestellt">
+    <div class="top"><span class="chk">${I.check}</span>${av(PILL_OWNER)}</div>
+    <div class="t">Brunnenfilter bestellen</div><div class="s">nur noch ${filtCount()} da</div></div>`;
+}
+function filtCard(){
+  const c = filtCount(), F = S.filters || {}, weeks = Math.max(0, c - FILT_LOW);
+  return `<div class="card pad" style="margin-top:8px"><div class="flex"><div class="grow"><div class="t">Brunnenfilter</div>
+    <div class="s">${F.ordered ? `bestellt am ${short(F.ordered)}` : c <= FILT_LOW ? "jetzt bestellen" : `bestellen in ca. ${weeks} ${weeks===1?"Woche":"Wochen"}`}</div></div>
+    <div style="text-align:right"><div class="big" style="font-size:24px;font-weight:750">${c}</div><div class="s">Filter</div></div></div>
+    <div class="flex" style="margin-top:10px"><span class="grow"></span><span class="s">Bestand</span><input type="number" inputmode="numeric" step="1" value="${c}" data-filters style="width:84px;text-align:right" aria-label="Filterbestand korrigieren"></div></div>`;
+}
 function vHaushalt(){
   setHead("Haushalt", "Wiederkehrende Aufgaben");
   let h = "";
   CATS.forEach(cat => {
     const items = HH.filter(t => t.cat === cat).map(t => [t, hhState(t)]).sort((x,y) => (x[1].done - y[1].done) || (x[1].days - y[1].days));
-    if (cat === "Katzen") h += pillCard();
+    if (cat === "Katzen") h += pillCard() + filtCard();
     h += `<div class="sec">${cat}</div><div class="card">`;
     items.forEach(([t, s]) => {
       const open = openDetails.has("hh-" + t.id);
@@ -870,7 +891,7 @@ function vSettings(){
 function hhDone(id){
   const t = HH.find(x => x.id === id), s = hhState(t), lid = uid();
   if (s.done) return;
-  put(`hh/${id}/log/${lid}`, { date: today(), at: nowT(), by: me(), owner: s.owner, prev: { due: s.due, owner: s.owner } });
+  put(`hh/${id}/log/${lid}`, { date: today(), at: nowT(), ts: Date.now(), by: me(), owner: s.owner, prev: { due: s.due, owner: s.owner } });
   put(`hh/${id}/next`, t.once ? { due: s.due, owner: s.owner, done: true } : { due: nextDue(today(), t), owner: flip(s.owner) });
 }
 function hhUndo(id, lid){
@@ -897,6 +918,7 @@ document.addEventListener("click", e => {
   else if (a === "airDone"){ put(`checks/${d.d}/${d.id}`, { by: S.air?.[d.d]?.[d.id]?.by || me(), at: nowT(), ts: Date.now() }); put(`air/${d.d}/${d.id}`, null); }
   else if (a === "airSkip"){ put(`checks/${d.d}/${d.id}`, { by: me(), at: nowT(), ts: Date.now() }); }
   else if (a === "pillOrder") put("pills", { count: pillCount(), asOf: nowStamp(), ts: Date.now(), ordered: today() });
+  else if (a === "filtOrder") filtSet(filtCount(), { ordered: today() });
   else if (a === "pillAdd") put("pills", { count: pillCount() + PILL_PACK, asOf: nowStamp(), ts: Date.now() });
   else if (a === "hhOwner"){ const t = HH.find(x => x.id === d.id), s = hhState(t); put(`hh/${d.id}/next`, { due: s.due, owner: flip(s.owner) }); }
   else if (a === "hhOpen"){ const k = "hh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
@@ -951,6 +973,7 @@ function addIngr(inp){
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
   if (e.target.matches("[data-sugday]")){ sugDay = +e.target.value; return; }
+  if (e.target.matches("[data-filters]")){ const v = parseInt(e.target.value, 10); if (v >= 0) filtSet(v, S.filters?.ordered && v <= FILT_LOW ? { ordered: S.filters.ordered } : {}); editing = false; return render(); }
   if (e.target.matches("[data-pills]")){ const v = parseFloat(e.target.value.replace(",", ".")); if (v >= 0) put("pills", { count: v, asOf: nowStamp(), ts: Date.now(), ...(S.pills?.ordered && v <= PILL_LOW ? { ordered: S.pills.ordered } : {}) }); editing = false; return render(); }
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
