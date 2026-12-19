@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261219134548";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261219220527";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -483,6 +483,7 @@ function vHeute(){
   const cnt = { a:0, b:0 }, mon = monday(d), end = key(addDays(mon,6)), monK = key(mon);
   for (let i=0;i<7;i++) Object.values(S.checks?.[key(addDays(mon,i))]||{}).forEach(c => { if (c.by in cnt) cnt[c.by]++; });
   HH.forEach(t => Object.values(S.hh?.[t.id]?.log||{}).forEach(l => { if (l.date >= monK && l.date <= end && l.by in cnt) cnt[l.by]++; }));
+  for (let i=0;i<7;i++){ const m = S.meals?.[monK]?.days?.[i]; if (m?.dish && m.cook in cnt && key(addDays(mon,i)) <= today()) cnt[m.cook]++; }   // Kochen zählt für den eingetragenen Koch
   const tot = Math.max(1, cnt.a + cnt.b);
   h += `<div class="sec">Diese Woche erledigt</div><div class="card pad"><div class="score">${["a","b"].map(w => `<div><b class="nm ${w}">${cnt[w]}</b><span class="s">${esc(nm(w))}</span><div class="bar"><i style="width:${cnt[w]/tot*100}%;background:var(--${w})"></i></div></div>`).join("")}</div></div>`;
   return h;
