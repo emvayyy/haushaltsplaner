@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261219134500";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261219134548";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -511,8 +511,7 @@ function pillCard(){
   return `<div class="sec">Vorrat</div><div class="card pad"><div class="flex"><div class="grow"><div class="t">Katzentabletten</div>
     <div class="s">${P.ordered ? `bestellt am ${short(P.ordered)} · ` : c <= PILL_LOW ? "jetzt bestellen · " : (lowIn < 1 ? "bald bestellen · " : `Bestellen in ca. ${lowIn} ${lowIn===1?"Tag":"Tagen"} · `)}reicht bis ca. ${short(empty)}</div></div>
     <div style="text-align:right"><div class="big" style="font-size:24px;font-weight:750">${fmtN(c)}</div><div class="s">Tabletten</div></div></div>
-    <div class="flex" style="margin-top:10px"><button class="btn soft sm" data-act="pillAdd">${I.plus}Packung (${PILL_PACK}) dazu</button>
-    <span class="grow"></span><span class="s">Bestand</span><input type="number" inputmode="decimal" step="0.5" value="${c}" data-pills style="width:84px;text-align:right" aria-label="Bestand korrigieren"></div></div>`;
+    <div class="flex" style="margin-top:10px"><button class="btn soft sm" data-act="pillAdd">${I.plus}Packung (${PILL_PACK}) dazu</button></div></div>`;
 }
 
 /* ----- Haushalt ----- */
@@ -974,7 +973,6 @@ function addIngr(inp){
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
   if (e.target.matches("[data-sugday]")){ sugDay = +e.target.value; return; }
-  if (e.target.matches("[data-pills]")){ const v = parseFloat(e.target.value.replace(",", ".")); if (v >= 0) put("pills", { count: v, asOf: nowStamp(), ts: Date.now(), ...(S.pills?.ordered && v <= PILL_LOW ? { ordered: S.pills.ordered } : {}) }); editing = false; return render(); }
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
   const f = e.target.dataset.field; if (!f) return;
