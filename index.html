@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261219220739";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261219221112";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -607,7 +607,7 @@ function vEssen(){
   h += `</div>`;
   const ideas = Object.entries(S.ideas||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
   h += `<div class="sec">Ideen</div><div class="card pad"><div class="chips">${ideas.map(([id, x]) => `<button class="chip" data-act="ideaDel" data-id="${id}" aria-label="${esc(x.t)} löschen">${esc(x.t)}<span>×</span></button>`).join("")}
-    <input class="ideaadd" placeholder="z.B. noch Kohl da" enterkeyhint="next" autocomplete="off" aria-label="Idee hinzufügen"></div></div>`;
+    <input class="ideaadd" placeholder="Idee hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Idee hinzufügen"></div></div>`;
   h += `<div class="sec">Vorschlag</div>` + sugCard(wk, mon, W);
   return h;
 }
