@@ -118,7 +118,7 @@ details summary::-webkit-details-marker{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{border:0;border-radius:999px;background:var(--accl);color:var(--acc);font:inherit;font-size:14px;font-weight:600;padding:6px 10px 6px 12px;display:inline-flex;align-items:center;gap:6px;max-width:100%;text-align:left}
 .chip span{opacity:.55;font-size:15px;line-height:1}
-.chips .ingadd{flex:1 1 120px;min-width:120px;width:auto;padding:7px 10px;font-size:16px}
+.chips .ideaadd,.chips .ingadd{flex:1 1 120px;min-width:120px;width:auto;padding:7px 10px;font-size:16px}
 .picks{gap:8px}.picks .av{width:34px;height:34px;font-size:14px}.av.off,.pair.off{opacity:.28}
 .pair{border:0;background:none;padding:0;display:flex}.pair .av{width:34px;height:34px;font-size:14px;box-shadow:0 0 0 2px var(--card)}.pair .av+.av{margin-left:-10px}
 .upd{position:relative}.upd.new{background:var(--acc);color:#fff}.upd.new::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--acc)}
@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261219220527";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261219220739";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -589,7 +589,6 @@ function vEssen(){
   const lbl = weekOff===0 ? "Diese Woche" : weekOff===1 ? "Nächste Woche" : weekOff===-1 ? "Letzte Woche" : `KW ${isoWeek(mon)}`;
   setHead("Essensplan", `${lbl} · ${mon.getDate()}.${mon.getMonth()+1}. bis ${sun.getDate()}.${sun.getMonth()+1}.`);
   let h = `<div class="flex" style="justify-content:space-between;margin-bottom:10px"><div class="dnav"><button data-act="week" data-n="-1" aria-label="Vorherige Woche">${I.left}</button>${weekOff?`<button class="txt" data-act="week" data-n="0">Diese Woche</button>`:""}<button data-act="week" data-n="1" aria-label="Nächste Woche">${I.right}</button></div></div>`;
-  h += sugCard(wk, mon, W);
   h += `<div class="card pad flex"><span class="t grow">Wocheneinkauf</span><select style="width:auto" data-field="meals/${wk}/shopDay" aria-label="Tag des Wocheneinkaufs">
     <option value="">Tag wählen</option>${[0,1,2,3,4,5,6].map(i => `<option value="${i}" ${String(W.shopDay)===String(i)?"selected":""}>${WD_LONG[(i+1)%7]}, ${addDays(mon,i).getDate()}.${addDays(mon,i).getMonth()+1}.</option>`).join("")}</select></div>`;
   h += `<div class="sec">Hauptgerichte</div><div class="card">`;
@@ -606,6 +605,10 @@ function vEssen(){
         <input class="ingadd" data-wk="${wk}" data-i="${i}" placeholder="Zutat hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Zutat hinzufügen"></div></div>` : ""}</div>`;
   }
   h += `</div>`;
+  const ideas = Object.entries(S.ideas||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
+  h += `<div class="sec">Ideen</div><div class="card pad"><div class="chips">${ideas.map(([id, x]) => `<button class="chip" data-act="ideaDel" data-id="${id}" aria-label="${esc(x.t)} löschen">${esc(x.t)}<span>×</span></button>`).join("")}
+    <input class="ideaadd" placeholder="z.B. noch Kohl da" enterkeyhint="next" autocomplete="off" aria-label="Idee hinzufügen"></div></div>`;
+  h += `<div class="sec">Vorschlag</div>` + sugCard(wk, mon, W);
   return h;
 }
 
@@ -934,6 +937,7 @@ document.addEventListener("click", e => {
   else if (a === "expDel"){ put(`money/${d.id}`, null); openExp = null; }
   else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
   else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : null); }
+  else if (a === "ideaDel") put(`ideas/${d.id}`, null);
   else if (a === "ingDel"){ const L = ingrLines(S.meals?.[d.wk]?.days?.[d.i]); L.splice(+d.j, 1); put(`meals/${d.wk}/days/${d.i}/ingr`, L.length ? L.join("\n") : null); syncMeal(d.wk, d.i); }
   else if (a === "ingr"){ openDetails.has(d.k) ? openDetails.delete(d.k) : openDetails.add(d.k); }
   else if (a === "cook") put(`meals/${d.wk}/days/${d.i}/cook`, d.w === "n" ? null : d.w);
@@ -960,8 +964,16 @@ document.addEventListener("toggle", e => { const k = e.target.dataset?.k; if (k)
 document.addEventListener("input", e => { if (e.target.matches("textarea.dish")) fit(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("textarea.dish")){ e.preventDefault(); e.target.blur(); }
+  if (e.key === "Enter" && e.target.matches(".ideaadd")){ e.preventDefault(); if (!addIdea(e.target)) e.target.blur(); }
   if (e.key === "Enter" && e.target.matches(".ingadd")){ e.preventDefault(); if (!addIngr(e.target)) e.target.blur(); }
 });
+function addIdea(inp){
+  const v = inp.value.trim(); if (!v) return false;
+  inp.value = ""; put(`ideas/${uid()}`, { t: v, ts: Date.now() });
+  editing = false; render();
+  const n = document.querySelector(".ideaadd"); if (n){ n.focus(); editing = true; }
+  return true;
+}
 /* Zutat aus dem Eingabefeld als Bubble übernehmen; danach bleibt das Feld für die nächste offen */
 function addIngr(inp){
   const v = inp.value.trim(), { wk, i } = inp.dataset; if (!v) return false;
@@ -973,6 +985,7 @@ function addIngr(inp){
 }
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
+  if (e.target.matches(".ideaadd")){ addIdea(e.target); return; }
   if (e.target.matches("[data-sugday]")){ sugDay = +e.target.value; return; }
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
