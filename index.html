@@ -165,7 +165,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261219134344";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261219134500";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -537,7 +537,7 @@ function scale(t, s){
 const stTxt = s => s.done ? "erledigt" : s.until && s.days <= 0 && !s.late ? `bis ${short(s.until)}` : s.days < 0 ? `${-s.days} ${-s.days===1?"Tag":"Tage"} drüber` : s.days === 0 ? "heute" : s.days === 1 ? "morgen" : `in ${s.days} Tagen`;
 /* ----- Brunnenfilter-Vorrat: jedes Abhaken von "Filter vom Trinkbrunnen wechseln" verbraucht einen ----- */
 const FILT_DEFAULT = { count: 7, asOf: "2026-12-19 23:59" };   // 19.12.: neuer Filter schon raus, 7 auf Lager
-const FILT_LOW = 3;
+const FILT_LOW = 3, FILT_PACK = 8;
 function filtCount(){
   const F = S.filters || FILT_DEFAULT;
   return F.count - Object.values(S.hh?.brunnen?.log||{}).filter(l => l.ts && F.ts ? l.ts > F.ts : `${l.date} ${l.at||"00:00"}` > F.asOf).length;
@@ -554,7 +554,7 @@ function filtCard(){
   return `<div class="card pad" style="margin-top:8px"><div class="flex"><div class="grow"><div class="t">Brunnenfilter</div>
     <div class="s">${F.ordered ? `bestellt am ${short(F.ordered)}` : c <= FILT_LOW ? "jetzt bestellen" : `bestellen in ca. ${weeks} ${weeks===1?"Woche":"Wochen"}`}</div></div>
     <div style="text-align:right"><div class="big" style="font-size:24px;font-weight:750">${c}</div><div class="s">Filter</div></div></div>
-    <div class="flex" style="margin-top:10px"><span class="grow"></span><span class="s">Bestand</span><input type="number" inputmode="numeric" step="1" value="${c}" data-filters style="width:84px;text-align:right" aria-label="Filterbestand korrigieren"></div></div>`;
+    <div class="flex" style="margin-top:10px"><button class="btn soft sm" data-act="filtAdd">${I.plus}Packung (${FILT_PACK}) dazu</button></div></div>`;
 }
 function vHaushalt(){
   setHead("Haushalt", "Wiederkehrende Aufgaben");
@@ -918,6 +918,7 @@ document.addEventListener("click", e => {
   else if (a === "airDone"){ put(`checks/${d.d}/${d.id}`, { by: S.air?.[d.d]?.[d.id]?.by || me(), at: nowT(), ts: Date.now() }); put(`air/${d.d}/${d.id}`, null); }
   else if (a === "airSkip"){ put(`checks/${d.d}/${d.id}`, { by: me(), at: nowT(), ts: Date.now() }); }
   else if (a === "pillOrder") put("pills", { count: pillCount(), asOf: nowStamp(), ts: Date.now(), ordered: today() });
+  else if (a === "filtAdd") filtSet(filtCount() + FILT_PACK);
   else if (a === "filtOrder") filtSet(filtCount(), { ordered: today() });
   else if (a === "pillAdd") put("pills", { count: pillCount() + PILL_PACK, asOf: nowStamp(), ts: Date.now() });
   else if (a === "hhOwner"){ const t = HH.find(x => x.id === d.id), s = hhState(t); put(`hh/${d.id}/next`, { due: s.due, owner: flip(s.owner) }); }
@@ -973,7 +974,6 @@ function addIngr(inp){
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
   if (e.target.matches("[data-sugday]")){ sugDay = +e.target.value; return; }
-  if (e.target.matches("[data-filters]")){ const v = parseInt(e.target.value, 10); if (v >= 0) filtSet(v, S.filters?.ordered && v <= FILT_LOW ? { ordered: S.filters.ordered } : {}); editing = false; return render(); }
   if (e.target.matches("[data-pills]")){ const v = parseFloat(e.target.value.replace(",", ".")); if (v >= 0) put("pills", { count: v, asOf: nowStamp(), ts: Date.now(), ...(S.pills?.ordered && v <= PILL_LOW ? { ordered: S.pills.ordered } : {}) }); editing = false; return render(); }
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
