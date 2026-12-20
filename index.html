@@ -166,7 +166,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261220182143";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261220182601";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -663,35 +663,66 @@ let shopStore = "rewe";
 /* ----- Rezeptlink: Name und Zutaten aus der Seite lesen (schema.org/Recipe) -----
    Rezeptseiten erlauben keinen direkten Abruf aus dem Browser, daher über öffentliche CORS-Proxys (nur die Rezept-URL wird gesendet). */
 const PROXIES = [u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`, u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`, u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`];
-async function fetchPage(url){
-  for (const p of PROXIES){
-    try { const r = await fetch(p(url), { signal: AbortSignal.timeout(10000) }); if (r.ok){ const t = await r.text(); if (t.length > 500) return t; } } catch {}
-  }
-  throw new Error("nicht erreichbar");
+async function fetchVia(p, url){
+  try { const r = await fetch(p(url), { signal: AbortSignal.timeout(10000) }); if (r.ok){ const t = await r.text(); if (t.length > 300) return t; } } catch {}
+  return null;
 }
+const cleanTxt = x => { const t = document.createElement("textarea"); t.innerHTML = String(x||"").replace(/<[^>]*>/g, " "); return t.value.replace(/\s+/g, " ").trim(); };
+const isIngHead = t => /^(die )?zutaten\b/i.test(t.trim()) || /^ingredients\b/i.test(t.trim());
+const isStepHead = t => /^(zubereitung|anleitung|so geht|schritt|instructions|method|directions|nährwerte|tipps?\b)/i.test(t.trim());
 function parseRecipe(html){
-  const doc = new DOMParser().parseFromString(html, "text/html"), clean = x => String(x||"").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-  const dec = x => { const t = document.createElement("textarea"); t.innerHTML = x; return t.value; };
+  const doc = new DOMParser().parseFromString(html, "text/html");
   let found = null;
   const walk = o => { if (!o || found || typeof o !== "object") return; if (Array.isArray(o)) return o.forEach(walk);
     const ty = [].concat(o["@type"]||[]); if (ty.includes("Recipe")) { found = o; return; } Object.values(o).forEach(walk); };
   doc.querySelectorAll('script[type="application/ld+json"]').forEach(sc => { try { walk(JSON.parse(sc.textContent)); } catch {} });
-  let name = found?.name, ingr = [].concat(found?.recipeIngredient || found?.ingredients || []);
-  if (!ingr.length) ingr = [...doc.querySelectorAll('[itemprop="recipeIngredient"],[itemprop="ingredients"]')].map(e => e.textContent);
-  name ||= doc.querySelector('meta[property="og:title"]')?.content || doc.title;
-  return { name: dec(clean(name)).replace(/\s*[|–-]\s*[^|–-]*$/, n => /rezept|chefkoch|\.de|\.com/i.test(n) ? "" : n), ingr: [...new Set(ingr.map(x => dec(clean(x))).filter(Boolean))] };
+  let name = found?.name, ingr = [].concat(found?.recipeIngredient || found?.ingredients || []).map(cleanTxt);
+  if (!ingr.length) ingr = [...doc.querySelectorAll('[itemprop="recipeIngredient"],[itemprop="ingredients"],.wprm-recipe-ingredient,.tasty-recipes-ingredients li,.ingredients li,.ingredient-list li')].map(e => cleanTxt(e.textContent));
+  if (!ingr.length){   // Notlösung: Listenpunkte nach einer Überschrift "Zutaten" bis "Zubereitung"
+    const head = [...doc.body.querySelectorAll("h1,h2,h3,h4,h5,h6,strong,b,p,span,div")].find(e => e.children.length === 0 && isIngHead(e.textContent));
+    if (head){
+      const tw = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT); tw.currentNode = head; let n;
+      while ((n = tw.nextNode()) && ingr.length < 80){
+        if (/^H[1-6]$/.test(n.tagName) && isStepHead(n.textContent)) break;
+        if (n.tagName === "LI" && !n.querySelector("li")) ingr.push(cleanTxt(n.textContent));
+      }
+    }
+  }
+  name ||= doc.querySelector('meta[property="og:title"]')?.content || doc.querySelector("h1")?.textContent || doc.title;
+  return { name: cleanName(cleanTxt(name)), ingr: tidy(ingr) };
+}
+function parseMarkdown(md){   // Antwort von r.jina.ai (Seite als Text)
+  const lines = md.split("\n"), ingr = []; let on = false, name = (md.match(/^Title:\s*(.+)$/m)||[])[1] || "";
+  const plain = l => l.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_#>`]/g, "").trim();
+  for (const raw of lines){
+    const l = plain(raw);
+    if (!on){ if (isIngHead(l)) on = true; continue; }
+    if (isStepHead(l) && (/^#/.test(raw.trim()) || l.length < 40)) break;
+    const m = raw.match(/^\s*(?:[-*+•]|\d+\.)\s+(.+)/); if (m) ingr.push(plain(m[1]));
+    if (ingr.length > 80) break;
+  }
+  const h1 = md.match(/^#\s+(.+)$/m)?.[1] || md.match(/^(.+)\n=+\s*$/m)?.[1];
+  return { name: cleanName(h1 ? plain(h1) : name), ingr: tidy(ingr) };
+}
+const cleanName = n => n.replace(/\s*[|–—-]\s*[^|–—-]*$/, x => /rezept|chefkoch|\.de|\.com|\.at|blog/i.test(x) ? "" : x).trim();
+const tidy = a => [...new Set(a.map(x => x.replace(/\s+/g, " ").replace(/^[•▢☐-]\s*/, "").trim()).filter(x => x && x.length < 120))];
+async function loadRecipe(url){
+  let reached = false;
+  for (const p of PROXIES){ const h = await fetchVia(p, url); if (!h) continue; reached = true; const r = parseRecipe(h); if (r.ingr.length) return r; break; }
+  const md = await fetchVia(u => `https://r.jina.ai/${u}`, url);
+  if (md){ reached = true; const r = parseMarkdown(md); if (r.ingr.length) return r; }
+  throw new Error(reached ? "Keine Zutaten auf der Seite gefunden" : "Seite nicht erreichbar");
 }
 async function importRecipe(wk, i, url){
   const base = `meals/${wk}/days/${i}`;
   put(`${base}/dish`, "Rezept wird geladen …"); editing = false; render();
   try {
-    const r = parseRecipe(await fetchPage(url));
-    if (!r.ingr.length) throw new Error("keine Zutaten");
+    const r = await loadRecipe(url);
     const old = ingrLines(S.meals?.[wk]?.days?.[i]);
     put(`${base}/dish`, r.name || "Rezept"); put(`${base}/url`, url); put(`${base}/hold`, true);
     put(`${base}/ingr`, [...new Set([...old, ...r.ingr])].join("\n"));
     openDetails.add(`${wk}-${i}`); toast(`${r.ingr.length} Zutaten übernommen`);
-  } catch { put(`${base}/dish`, null); put(`${base}/url`, url); toast("Rezept konnte nicht gelesen werden"); }
+  } catch (err) { put(`${base}/dish`, null); put(`${base}/url`, url); toast(`Rezept: ${err.message}`); }
   syncMeal(wk, i); render();
 }
 function toast(msg){
