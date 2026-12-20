@@ -166,7 +166,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261220183623";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261220183646";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -604,7 +604,7 @@ function vEssen(){
       ${av(m.cook, `data-act="cookCycle" data-wk="${wk}" data-i="${i}"`)}</div>
       ${open ? `<div class="ingbox"><div class="chips">${ingrLines(m).map((l, j) => `<button class="chip" data-act="ingDel" data-wk="${wk}" data-i="${i}" data-j="${j}" aria-label="${esc(l)} löschen">${esc(l)}<span>×</span></button>`).join("")}
         <input class="ingadd" data-wk="${wk}" data-i="${i}" placeholder="Zutat hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Zutat hinzufügen"></div>
-        ${m.hold || m.url ? `<div class="flex" style="margin-top:10px;white-space:nowrap">${m.url ? `<a class="btn soft sm" href="${esc(m.url)}" target="_blank" rel="noopener">Rezept öffnen</a>` : ""}<span class="grow"></span>${m.hold ? `<button class="btn sm" data-act="ingSend" data-wk="${wk}" data-i="${i}">Auf die Einkaufsliste</button>` : ""}</div>` : ""}</div>` : ""}</div>`;
+        <div class="flex" style="margin-top:10px;white-space:nowrap;flex-wrap:wrap;gap:8px"><button class="btn soft sm" data-act="dayClear" data-wk="${wk}" data-i="${i}">Alles löschen</button>${m.url ? `<a class="btn soft sm" href="${esc(m.url)}" target="_blank" rel="noopener">Rezept öffnen</a>` : ""}<span class="grow"></span>${m.hold ? `<button class="btn sm" data-act="ingSend" data-wk="${wk}" data-i="${i}">Auf die Einkaufsliste</button>` : ""}</div></div>` : ""}</div>`;
   }
   h += `</div>`;
   const ideas = Object.entries(S.ideas||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
@@ -1023,6 +1023,7 @@ document.addEventListener("click", e => {
   else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
   else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : null); }
   else if (a === "ideaDel") put(`ideas/${d.id}`, null);
+  else if (a === "dayClear"){ put(`meals/${d.wk}/days/${d.i}`, null); syncMeal(d.wk, d.i); openDetails.delete(`${d.wk}-${d.i}`); toast("Tag geleert"); }
   else if (a === "ingSend"){ put(`meals/${d.wk}/days/${d.i}/hold`, null); syncMeal(d.wk, d.i); toast("Zutaten auf der Einkaufsliste"); }
   else if (a === "ingDel"){ const L = ingrLines(S.meals?.[d.wk]?.days?.[d.i]); L.splice(+d.j, 1); put(`meals/${d.wk}/days/${d.i}/ingr`, L.length ? L.join("\n") : null); syncMeal(d.wk, d.i); }
   else if (a === "ingr"){ openDetails.has(d.k) ? openDetails.delete(d.k) : openDetails.add(d.k); }
