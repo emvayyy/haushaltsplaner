@@ -1,0 +1,83 @@
+# Baut die Garmin-Uhr-App (Ordner garmin/) für Forerunner 965 und 165 / 165 Music.
+# Benötigte Secrets: GARMIN_USERNAME, GARMIN_PASSWORD (Garmin-Konto, für SDK und Gerätedateien).
+# Optional: GARMIN_DEV_KEY (Signierschlüssel, base64), HAUSHALT_CODE (Haushalts-Code für die USB-Variante).
+name: Garmin-Uhr-App
+
+on:
+  push:
+    paths: ["garmin/**", ".github/workflows/garmin.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Garmin SDK und Gerätedateien laden
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          if [ -z "$GARMIN_USERNAME" ] || [ -z "$GARMIN_PASSWORD" ]; then
+            echo "::error::Secrets GARMIN_USERNAME und GARMIN_PASSWORD fehlen (Repository > Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          mkdir -p "$HOME/bin"
+          curl -sSfL https://raw.githubusercontent.com/lindell/connect-iq-sdk-manager-cli/master/install.sh | sh -s -- -b "$HOME/bin"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/bin:$PATH"
+          connect-iq-sdk-manager agreement accept
+          connect-iq-sdk-manager login
+          connect-iq-sdk-manager sdk set ">=7.0.0"
+          connect-iq-sdk-manager device download --manifest=garmin/manifest.xml
+          echo "$(connect-iq-sdk-manager sdk current-path --bin)" >> "$GITHUB_PATH"
+
+      - name: Signierschlüssel
+        env:
+          GARMIN_DEV_KEY: ${{ secrets.GARMIN_DEV_KEY }}
+        run: |
+          if [ -n "$GARMIN_DEV_KEY" ]; then
+            echo "$GARMIN_DEV_KEY" | base64 -d > "$RUNNER_TEMP/key.der"
+          else
+            echo "::warning::Kein GARMIN_DEV_KEY gesetzt, nutze einen Wegwerf-Schlüssel (für den Store ungeeignet)."
+            openssl genrsa -out "$RUNNER_TEMP/key.pem" 4096
+            openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/key.der" -nocrypt
+          fi
+
+      - name: Bauen
+        env:
+          HAUSHALT_CODE: ${{ secrets.HAUSHALT_CODE }}
+        run: |
+          mkdir -p out/store out/usb
+          monkeyc --version
+          # Store-Paket (Code wird in der Garmin-Connect-App unter Einstellungen eingetragen)
+          monkeyc -f garmin/monkey.jungle -e -r -w -l 0 -y "$RUNNER_TEMP/key.der" -o out/store/Haushalt.iq
+          # USB-Variante: einzelne .prg pro Uhr, Haushalts-Code fest eingebaut (falls Secret gesetzt)
+          if [ -n "$HAUSHALT_CODE" ]; then
+            sed -i "s|<property id=\"code\" type=\"string\"></property>|<property id=\"code\" type=\"string\">$HAUSHALT_CODE</property>|" garmin/resources/settings/properties.xml
+          fi
+          for d in fr965 fr165 fr165m; do
+            monkeyc -f garmin/monkey.jungle -d "$d" -r -w -l 0 -y "$RUNNER_TEMP/key.der" -o "out/usb/HAUSHALT-$d.prg"
+          done
+          ls -la out/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: garmin-store
+          path: out/store/Haushalt.iq
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: garmin-usb
+          path: out/usb/*.prg
+          retention-days: 3

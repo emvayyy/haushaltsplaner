@@ -167,7 +167,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261220184226";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261220221252";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -265,10 +265,10 @@ async function initStore(){
     const fdb = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
     const db = fdb.getDatabase(initializeApp(FIREBASE_CONFIG));
     const base = "households/" + HOUSEHOLD;
-    fdb.onValue(fdb.ref(db, base), snap => { S = snap.val() || {}; loaded = true; linkLegacy(); render(); });
+    fdb.onValue(fdb.ref(db, base), snap => { S = snap.val() || {}; loaded = true; linkLegacy(); syncWatch(); render(); });
     fdb.onValue(fdb.ref(db, ".info/connected"), s => { online = !!s.val(); render(); });
     store = { set: (p, v) => fdb.set(fdb.ref(db, base + "/" + p), v) };
-    if (loaded){ linkLegacy(); render(); }
+    if (loaded){ linkLegacy(); syncWatch(); render(); }
   } catch (e) { online = false; render(); }
 }
 const put = (p, v) => { setIn(S, p, v); store?.set(p, v); };
@@ -778,6 +778,21 @@ function syncMeal(wk, i){
   if (!m.hold) want.forEach((l, k) => { if (!open.has(k)) addShop(l, m.dish || "", null, tag); });   // importierte Zutaten erst nach "Auf die Einkaufsliste"
 }
 let legacyDone = false;
+/* Garmin-Uhr-App: kompakte Kopie von Aufgaben und Fälligkeiten unter watch/, damit die Uhr
+   nur wenige Daten laden muss. Wird bei jeder Änderung neu geschrieben, falls sie sich unterscheidet. */
+const stableJSON = v => v && typeof v === "object" ? (Array.isArray(v) ? "[" + v.map(stableJSON).join(",") + "]" : "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stableJSON(v[k])).join(",") + "}") : JSON.stringify(v);
+function watchData(){
+  const c = cfg(), hh = {};
+  HH.forEach((t, i) => { const s = hhState(t), o = { i, t: t.t, cat: t.cat, n: t.every[0], u: t.every[1], grace: t.grace || 0, due: s.due, owner: s.owner };
+    if (t.anchor != null) o.anchor = t.anchor; if (t.once) o.once = true; if (t.until) o.until = t.until; if (s.done) o.done = true; hh[t.id] = o; });
+  return { v: 1, names: { a: c.names.a, b: c.names.b }, klo: { a: c.katzenklo.a, b: c.katzenklo.b }, hh,
+    daily: DAILY.map(t => t.owner ? { id: t.id, t: t.t, due: t.due, klo: true } : { id: t.id, t: t.t, due: t.due }),
+    air: AIR.map(t => ({ id: t.id, t: t.t, due: t.due })), airMin: AIR_MIN };
+}
+function syncWatch(){
+  if (!store || !loaded) return;
+  try { const w = watchData(); if (stableJSON(w) !== stableJSON(S.watch)) put("watch", w); } catch (e) {}
+}
 function linkLegacy(){   // Einträge aus der Zeit vor der Verknüpfung zuordnen oder entfernen
   if (legacyDone || !store) return; legacyDone = true;
   Object.entries(S.shop||{}).forEach(([id, it]) => {
