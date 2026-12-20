@@ -166,7 +166,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261220183103";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261220183623";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -704,7 +704,11 @@ function parseMarkdown(md){   // Antwort von r.jina.ai (Seite als Text)
   const h1 = md.match(/^#\s+(.+)$/m)?.[1] || md.match(/^(.+)\n=+\s*$/m)?.[1];
   return { name: cleanName(h1 ? plain(h1) : name), ingr: tidy(ingr) };
 }
-const cleanName = n => n.replace(/\s*[|–—-]\s*[^|–—-]*$/, x => /rezept|chefkoch|\.de|\.com|\.at|blog/i.test(x) ? "" : x).trim();
+const cleanName = n => {   // nur der Name des Gerichts: ohne Seitenname, Untertitel, "Rezept", "von Autor"
+  let t = n.split(/\s+[|–—:-]\s+|\s*\|\s*/)[0] || n;
+  t = t.replace(/\s+von\s+\S+$/i, "").replace(/^(rezept|recipe)\s*(für|:)?\s+/i, "").replace(/\s+(rezept|recipe)$/i, "").replace(/\s*[!.]+$/, "");
+  return t.trim();
+};
 /* Zutaten aufräumen: kleine Mengen (EL, TL, Prise, bis 50 g/ml) weglassen, Salz und Pfeffer ignorieren, Doppelte nur einmal */
 const QTY = /^(?:ca\.?\s*|etwa\s+)?([\d½¼¾⅓⅔⅛]+(?:[.,/]\d+)?(?:\s*[-–]\s*[\d½¼¾]+(?:[.,]\d+)?)?)?\s*(EL|TL|Essl(?:öffel)?|Teel(?:öffel)?|Prisen?|Msp\.?|Messerspitzen?|Spritzer|Schuss|Tropfen|Stiele?|Stängel|Zweige?|g|kg|ml|l|cl|dl|Pck\.?|Päckchen|Dosen?|Bund|Handvoll|Stück|Stk\.?|Becher|Tassen?|Gläser|Glas|Scheiben?|Zehen?)?\.?\s+/i;
 const SMALL = /^(EL|TL|Essl|Teel|Prise|Msp|Messerspitze|Spritzer|Schuss|Tropfen|Stiel|Stängel|Zweig|Handvoll)/i;
