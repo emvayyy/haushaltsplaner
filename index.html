@@ -119,6 +119,7 @@ details summary::-webkit-details-marker{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{border:0;border-radius:999px;background:var(--accl);color:var(--acc);font:inherit;font-size:14px;font-weight:600;padding:6px 10px 6px 12px;display:inline-flex;align-items:center;gap:6px;max-width:100%;text-align:left}
 .chip span{opacity:.55;font-size:15px;line-height:1}
+.ingbox select.mv{width:150px!important;flex:none;padding:7px 10px;font-size:14px;font-weight:650}
 .chips .ideaadd,.chips .ingadd{flex:1 1 120px;min-width:120px;width:auto;padding:7px 10px;font-size:16px}
 .picks{gap:8px}.picks .av{width:34px;height:34px;font-size:14px}.av.off,.pair.off{opacity:.28}
 .pair{border:0;background:none;padding:0;display:flex}.pair .av{width:34px;height:34px;font-size:14px;box-shadow:0 0 0 2px var(--card)}.pair .av+.av{margin-left:-10px}
@@ -166,7 +167,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261220183646";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261220184226";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -604,7 +605,7 @@ function vEssen(){
       ${av(m.cook, `data-act="cookCycle" data-wk="${wk}" data-i="${i}"`)}</div>
       ${open ? `<div class="ingbox"><div class="chips">${ingrLines(m).map((l, j) => `<button class="chip" data-act="ingDel" data-wk="${wk}" data-i="${i}" data-j="${j}" aria-label="${esc(l)} löschen">${esc(l)}<span>×</span></button>`).join("")}
         <input class="ingadd" data-wk="${wk}" data-i="${i}" placeholder="Zutat hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Zutat hinzufügen"></div>
-        <div class="flex" style="margin-top:10px;white-space:nowrap;flex-wrap:wrap;gap:8px"><button class="btn soft sm" data-act="dayClear" data-wk="${wk}" data-i="${i}">Alles löschen</button>${m.url ? `<a class="btn soft sm" href="${esc(m.url)}" target="_blank" rel="noopener">Rezept öffnen</a>` : ""}<span class="grow"></span>${m.hold ? `<button class="btn sm" data-act="ingSend" data-wk="${wk}" data-i="${i}">Auf die Einkaufsliste</button>` : ""}</div></div>` : ""}</div>`;
+        <div class="flex" style="margin-top:10px;white-space:nowrap;flex-wrap:wrap;gap:8px"><button class="btn soft sm" data-act="dayClear" data-wk="${wk}" data-i="${i}">Alles löschen</button><select class="mv" data-move="${wk}|${i}" aria-label="Verschieben"><option value="">Verschieben</option>${moveOpts(mon, i)}</select>${m.url ? `<a class="btn soft sm" href="${esc(m.url)}" target="_blank" rel="noopener">Rezept öffnen</a>` : ""}<span class="grow"></span>${m.hold ? `<button class="btn sm" data-act="ingSend" data-wk="${wk}" data-i="${i}">Auf die Einkaufsliste</button>` : ""}</div></div>` : ""}</div>`;
   }
   h += `</div>`;
   const ideas = Object.entries(S.ideas||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
@@ -710,19 +711,20 @@ const cleanName = n => {   // nur der Name des Gerichts: ohne Seitenname, Untert
   return t.trim();
 };
 /* Zutaten aufräumen: kleine Mengen (EL, TL, Prise, bis 50 g/ml) weglassen, Salz und Pfeffer ignorieren, Doppelte nur einmal */
-const QTY = /^(?:ca\.?\s*|etwa\s+)?([\d½¼¾⅓⅔⅛]+(?:[.,/]\d+)?(?:\s*[-–]\s*[\d½¼¾]+(?:[.,]\d+)?)?)?\s*(EL|TL|Essl(?:öffel)?|Teel(?:öffel)?|Prisen?|Msp\.?|Messerspitzen?|Spritzer|Schuss|Tropfen|Stiele?|Stängel|Zweige?|g|kg|ml|l|cl|dl|Pck\.?|Päckchen|Dosen?|Bund|Handvoll|Stück|Stk\.?|Becher|Tassen?|Gläser|Glas|Scheiben?|Zehen?)?\.?\s+/i;
-const SMALL = /^(EL|TL|Essl|Teel|Prise|Msp|Messerspitze|Spritzer|Schuss|Tropfen|Stiel|Stängel|Zweig|Handvoll)/i;
+const QTY = /^(?:ca\.?\s*|etwa\s+)?([\d½¼¾⅓⅔⅛]+(?:[.,/]\d+)?(?:\s*[-–]\s*[\d½¼¾]+(?:[.,]\d+)?)?)?\s*(EL|TL|Essl(?:öffel)?|Teel(?:öffel)?|Prisen?|Msp\.?|Messerspitzen?|Spritzer|Schuss|Tropfen|Stiele?|Stängel|Zweige?|g|kg|ml|l|cl|dl|Pck\.?|Päckchen|Dosen?|Bund|Handvoll|Stück|Stk\.?|Becher|Tassen?|Gläser|Glas|Scheiben?|Zehen?|Blätter|Blatt|Köpfe|Kopf|Knollen?)?\.?\s+/i;
+const SMALL = /^(EL|TL|Essl|Teel|Prise|Msp|Messerspitze|Spritzer|Schuss|Tropfen|Stiel|Stängel|Zweig|Handvoll|Blätter|Blatt|Stück|Stk|Köpfe|Kopf|Knolle|Zehe|Scheibe|Bund|Dose|Glas|Gläser|Pck|Päckchen|Becher|Tasse)/i;
 function ingClean(x){
-  let t = x.replace(/\s+/g, " ").replace(/^[•▢☐-]\s*/, "").replace(/\s*,?\s*\(?(zum (an)?braten|zum servieren|zum garnieren|nach belieben|nach geschmack|optional|für die form)\)?\s*$/i, "").trim();
+  let t = x.replace(/\s+/g, " ").replace(/^[•▢☐-]\s*/, "").replace(/\s*,?\s*\(?\s*(für (den|die|das|die form)\b[^)]*|zum \S+|zur \S+|nach belieben|nach geschmack|optional|evtl\.?)\s*\)?\s*$/i, "").trim();
   t = t.replace(/^(etwas|n\.\s?b\.|nach belieben)\s+/i, "");
   const m = t.match(QTY), num = m?.[1] ? parseFloat(m[1].replace(",", ".").replace(/[½]/, ".5")) : NaN, unit = m?.[2] || "";
   const core = m && (m[1] || m[2]) ? t.slice(m[0].length) : t;
-  const small = m && (SMALL.test(unit) || (/^(g|ml|cl)$/i.test(unit) && num <= 50));
+  const small = m && (!unit || SMALL.test(unit) || (/^(g|ml|cl)$/i.test(unit) && num <= 50));   // Stückzahlen und kleine Mengen ohne Zahl
   return { show: small ? core : t, key: core.toLowerCase().replace(/^(frische[rsn]?|getrocknete[rsn]?|gemahlene[rsn]?)\s+/, "").trim() };
 }
 const SKIP = /^(salz|pfeffer|meersalz|wasser)(\s+(und|&)\s+(pfeffer|salz))?(\b.*)?$/i;
 const tidy = a => { const seen = new Set(), out = [];
-  a.forEach(x => { const { show, key } = ingClean(x); if (!show || show.length > 120 || SKIP.test(key) || seen.has(key)) return; seen.add(key); out.push(show); });
+  a.forEach(x => { if (/:\s*$/.test(x.trim()) || /^(für (den|die|das)|zum|zur|außerdem|optional|topping|deko)\b/i.test(x.trim())) return;   // Zwischenüberschriften
+    const { show, key } = ingClean(x); if (!show || show.length > 120 || SKIP.test(key) || seen.has(key)) return; seen.add(key); out.push(show); });
   return out; };
 async function loadRecipe(url){
   let reached = false;
@@ -1054,6 +1056,20 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches(".ideaadd")){ e.preventDefault(); if (!addIdea(e.target)) e.target.blur(); }
   if (e.key === "Enter" && e.target.matches(".ingadd")){ e.preventDefault(); if (!addIngr(e.target)) e.target.blur(); }
 });
+/* Gericht samt Zutaten, Koch und Uhrzeit auf einen anderen Tag schieben (belegter Tag wird getauscht) */
+function moveOpts(mon, i){
+  const o = [];
+  for (let n = 0; n < 14; n++){ if (n === +i) continue; const d = addDays(mon, n), wk = key(monday(d)), j = (d.getDay()+6)%7, x = S.meals?.[wk]?.days?.[j];
+    o.push(`<option value="${wk}|${j}">${n > 6 ? "nächste Woche " : ""}${WD_LONG[d.getDay()]}${x?.dish ? " (tauschen)" : ""}</option>`); }
+  return o.join("");
+}
+function moveMeal(wk, i, wk2, j){
+  const A = S.meals?.[wk]?.days?.[i] || null, B = S.meals?.[wk2]?.days?.[j] || null, ta = `${wk}-${i}`, tb = `${wk2}-${j}`;
+  put(`meals/${wk2}/days/${j}`, A); put(`meals/${wk}/days/${i}`, B);
+  Object.entries(S.shop||{}).forEach(([id, it]) => { if (it.from === ta) put(`shop/${id}/from`, tb); else if (it.from === tb) put(`shop/${id}/from`, ta); });
+  openDetails.delete(ta); if (B) openDetails.delete(tb);
+  const dd = addDays(parse(wk2), +j); toast(`Verschoben auf ${WD_LONG[dd.getDay()]}, ${dd.getDate()}.${dd.getMonth()+1}.`);
+}
 function addIdea(inp){
   const v = inp.value.trim(); if (!v) return false;
   inp.value = ""; put(`ideas/${uid()}`, { t: v, ts: Date.now() });
@@ -1073,6 +1089,7 @@ function addIngr(inp){
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
   if (e.target.matches(".ideaadd")){ addIdea(e.target); return; }
+  if (e.target.dataset.move !== undefined){ const [w1, i1] = e.target.dataset.move.split("|"), [w2, i2] = e.target.value.split("|"); if (w2) moveMeal(w1, i1, w2, i2); editing = false; return render(); }
   if (e.target.matches("[data-sugday]")){ sugDay = +e.target.value; return; }
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
