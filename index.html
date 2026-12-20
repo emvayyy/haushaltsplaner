@@ -166,7 +166,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261220182601";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261220183103";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -705,7 +705,21 @@ function parseMarkdown(md){   // Antwort von r.jina.ai (Seite als Text)
   return { name: cleanName(h1 ? plain(h1) : name), ingr: tidy(ingr) };
 }
 const cleanName = n => n.replace(/\s*[|–—-]\s*[^|–—-]*$/, x => /rezept|chefkoch|\.de|\.com|\.at|blog/i.test(x) ? "" : x).trim();
-const tidy = a => [...new Set(a.map(x => x.replace(/\s+/g, " ").replace(/^[•▢☐-]\s*/, "").trim()).filter(x => x && x.length < 120))];
+/* Zutaten aufräumen: kleine Mengen (EL, TL, Prise, bis 50 g/ml) weglassen, Salz und Pfeffer ignorieren, Doppelte nur einmal */
+const QTY = /^(?:ca\.?\s*|etwa\s+)?([\d½¼¾⅓⅔⅛]+(?:[.,/]\d+)?(?:\s*[-–]\s*[\d½¼¾]+(?:[.,]\d+)?)?)?\s*(EL|TL|Essl(?:öffel)?|Teel(?:öffel)?|Prisen?|Msp\.?|Messerspitzen?|Spritzer|Schuss|Tropfen|Stiele?|Stängel|Zweige?|g|kg|ml|l|cl|dl|Pck\.?|Päckchen|Dosen?|Bund|Handvoll|Stück|Stk\.?|Becher|Tassen?|Gläser|Glas|Scheiben?|Zehen?)?\.?\s+/i;
+const SMALL = /^(EL|TL|Essl|Teel|Prise|Msp|Messerspitze|Spritzer|Schuss|Tropfen|Stiel|Stängel|Zweig|Handvoll)/i;
+function ingClean(x){
+  let t = x.replace(/\s+/g, " ").replace(/^[•▢☐-]\s*/, "").replace(/\s*,?\s*\(?(zum (an)?braten|zum servieren|zum garnieren|nach belieben|nach geschmack|optional|für die form)\)?\s*$/i, "").trim();
+  t = t.replace(/^(etwas|n\.\s?b\.|nach belieben)\s+/i, "");
+  const m = t.match(QTY), num = m?.[1] ? parseFloat(m[1].replace(",", ".").replace(/[½]/, ".5")) : NaN, unit = m?.[2] || "";
+  const core = m && (m[1] || m[2]) ? t.slice(m[0].length) : t;
+  const small = m && (SMALL.test(unit) || (/^(g|ml|cl)$/i.test(unit) && num <= 50));
+  return { show: small ? core : t, key: core.toLowerCase().replace(/^(frische[rsn]?|getrocknete[rsn]?|gemahlene[rsn]?)\s+/, "").trim() };
+}
+const SKIP = /^(salz|pfeffer|meersalz|wasser)(\s+(und|&)\s+(pfeffer|salz))?(\b.*)?$/i;
+const tidy = a => { const seen = new Set(), out = [];
+  a.forEach(x => { const { show, key } = ingClean(x); if (!show || show.length > 120 || SKIP.test(key) || seen.has(key)) return; seen.add(key); out.push(show); });
+  return out; };
 async function loadRecipe(url){
   let reached = false;
   for (const p of PROXIES){ const h = await fetchVia(p, url); if (!h) continue; reached = true; const r = parseRecipe(h); if (r.ingr.length) return r; break; }
