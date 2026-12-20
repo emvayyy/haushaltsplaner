@@ -74,10 +74,10 @@ jobs:
         with:
           name: garmin-store
           path: out/store/Haushalt.iq
-          retention-days: 30
+          retention-days: 10
 
       - uses: actions/upload-artifact@v4
         with:
           name: garmin-usb
           path: out/usb/*.prg
-          retention-days: 3
+          retention-days: 1

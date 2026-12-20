@@ -12,7 +12,7 @@ Connect-IQ-App für Forerunner 965 und Forerunner 165 / 165 Music. Sie zeigt die
 
 ## Bauen
 Der GitHub-Workflow `.github/workflows/garmin.yml` baut bei jeder Änderung im Ordner `garmin/`. Er braucht die Secrets `GARMIN_USERNAME` und `GARMIN_PASSWORD` (Garmin-Konto, für SDK und Gerätedateien). Ergebnis unter Actions → letzter Lauf → Artifacts:
-- `garmin-usb`: `HAUSHALT-fr965.prg`, `HAUSHALT-fr165.prg`, `HAUSHALT-fr165m.prg` zum Aufspielen per Kabel. Mit dem Secret `HAUSHALT_CODE` ist der Haushalts-Code schon eingebaut (wird nach 3 Tagen gelöscht).
+- `garmin-usb`: `HAUSHALT-fr965.prg`, `HAUSHALT-fr165.prg`, `HAUSHALT-fr165m.prg` zum Aufspielen per Kabel. Mit dem Secret `HAUSHALT_CODE` ist der Haushalts-Code schon eingebaut (wird nach einem Tag gelöscht).
 - `garmin-store`: `Haushalt.iq` zum Hochladen in den Connect-IQ-Store. Für Updates im Store muss immer derselbe Schlüssel signieren: Secret `GARMIN_DEV_KEY` (base64 eines DER-Schlüssels).
 
 ## Installieren
