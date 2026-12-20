@@ -73,7 +73,7 @@ class Model {
         return out;
     }
 
-    function me() {
+    function who() {
         return Storage.getValue("me");
     }
 
@@ -232,7 +232,7 @@ class Model {
     function buildPages() {
         var p = [{ :k => :sum }];
         if (state == :ok || ((state == :nophone || state == :error) && watch != null)) {
-            if (me() == null) { pages = [{ :k => :who }]; return; }
+            if (who() == null) { pages = [{ :k => :who }]; return; }
             if (isWinter()) {
                 var a = airTasks();
                 for (var i = 0; i < a.size(); i++) { p.add({ :k => :air, :id => a[i]["id"], :sec => "Querlüften" }); }
@@ -276,7 +276,7 @@ class Model {
 
     // offene Aufgaben heute (ohne "Demnächst"), davon für mich
     function counts() {
-        var total = 0, open = 0, mine = 0, m = me();
+        var total = 0, open = 0, mine = 0, m = who();
         for (var i = 1; i < pages.size(); i++) {
             var pg = pages[i];
             if ("Demnächst".equals(pg[:sec])) { continue; }
@@ -296,7 +296,7 @@ class Model {
             checks.remove(id);
             patch({ "checks/" + dk + "/" + id => null });
         } else {
-            var c = { "by" => me(), "at" => Cal.nowT(), "ts" => Cal.nowMs() };
+            var c = { "by" => who(), "at" => Cal.nowT(), "ts" => Cal.nowMs() };
             checks[id] = c;
             patch({ "checks/" + dk + "/" + id => c });
         }
@@ -308,7 +308,7 @@ class Model {
         if (r != null) { finishRun(id, r, false); return; }
         var min = airMin();
         var start = Cal.nowMs();
-        var nr = { "start" => start, "by" => me(), "min" => min, "dev" => "uhr", "devTimer" => true };
+        var nr = { "start" => start, "by" => who(), "min" => min, "dev" => "uhr", "devTimer" => true };
         air[id] = nr;
         patch({ "air/" + dk + "/" + id => nr });
         Storage.setValue("myRun", dk + "/" + id);
@@ -361,7 +361,7 @@ class Model {
         if (t["once"] == true) { next = { "due" => prev["due"], "owner" => owner, "done" => true }; }
         else { next = { "due" => Cal.key(Cal.nextDue(day, t)), "owner" => flip }; }
         var body = {
-            "hh/" + id + "/log/" + lid => { "date" => dk, "at" => Cal.nowT(), "ts" => Cal.nowMs(), "by" => me(), "owner" => owner, "prev" => prev },
+            "hh/" + id + "/log/" + lid => { "date" => dk, "at" => Cal.nowT(), "ts" => Cal.nowMs(), "by" => who(), "owner" => owner, "prev" => prev },
             "hh/" + id + "/next" => next,
             "watch/hh/" + id + "/due" => next["due"],
             "watch/hh/" + id + "/owner" => next["owner"]

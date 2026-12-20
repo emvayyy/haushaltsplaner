@@ -38,7 +38,7 @@ class HausDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onMenu() {
-        if (model.me() != null) {
+        if (model.who() != null) {
             WatchUi.pushView(new WatchUi.Confirmation("Person neu wählen?"), new WhoConfirm(model), WatchUi.SLIDE_IMMEDIATE);
         }
         return true;

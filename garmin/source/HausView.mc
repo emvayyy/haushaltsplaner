@@ -202,7 +202,7 @@ class HausView extends WatchUi.View {
         dc.setColor(MUTE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, cy + r * 0.55, Graphics.FONT_XTINY, "offen", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var line = open == 0 ? "Alles erledigt" : mine == 0 ? "Für dich nichts offen" : mine.toString() + " für dich";
-        dc.setColor(mine > 0 ? ownerColor(model.me()) : MUTE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(mine > 0 ? ownerColor(model.who()) : MUTE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h * 0.80, Graphics.FONT_SMALL, line, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (st == :nophone || st == :error) {
             dc.setColor(WARN, Graphics.COLOR_TRANSPARENT);
@@ -222,7 +222,7 @@ class HausView extends WatchUi.View {
         if (late) { sub(dc, w, h, "überfällig", WARN); }
         else if (owner != null) { sub(dc, w, h, model.name(owner) + " ist dran", ownerColor(owner)); }
         else { sub(dc, w, h, "bis " + t["due"] + " Uhr", MUTE); }
-        button(dc, w, h, :open, owner != null && owner.equals(model.me()) ? ownerColor(owner) : (late ? WARN : ACC));
+        button(dc, w, h, :open, owner != null && owner.equals(model.who()) ? ownerColor(owner) : (late ? WARN : ACC));
     }
 
     hidden function drawAir(dc, w, h, pg) {
@@ -279,7 +279,7 @@ class HausView extends WatchUi.View {
         var when = d < 0 ? "seit " + (-d) + (d == -1 ? " Tag" : " Tagen") : d == 0 ? "heute" : d == 1 ? "morgen" : d < 14 ? "in " + d + " Tagen" : "ab " + Cal.shortDate(s[:due]);
         var owner = s[:owner];
         sub(dc, w, h, model.name(owner) + " · " + when, s[:late] ? WARN : ownerColor(owner));
-        var mine = owner != null && owner.equals(model.me());
+        var mine = owner != null && owner.equals(model.who());
         button(dc, w, h, :open, s[:late] ? WARN : (mine ? ownerColor(owner) : (s[:isDue] ? ACC : LINE)));
     }
 }
