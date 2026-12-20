@@ -74,6 +74,7 @@ button.av{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
 input,textarea,select{font:inherit;font-size:16px;color:inherit;border:1px solid transparent;border-radius:10px;padding:10px 12px;background:var(--field);width:100%;outline:none}
 input:focus,textarea:focus,select:focus{border-color:var(--acc)}
 textarea{min-height:76px;resize:vertical}
+a.btn{text-decoration:none}
 .btn{border:0;border-radius:11px;padding:10px 16px;background:var(--acc);color:#fff;font:inherit;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.soft{background:var(--accl);color:var(--acc)}
 .btn.sm{padding:7px 12px;font-size:14px}
@@ -165,7 +166,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261219221112";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261220182143";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -602,7 +603,8 @@ function vEssen(){
       <button class="ing ${open?"on":""} ${n?"has":""}" data-act="ingr" data-k="${k}" aria-label="Zutaten">${n ? n : I.list}</button>
       ${av(m.cook, `data-act="cookCycle" data-wk="${wk}" data-i="${i}"`)}</div>
       ${open ? `<div class="ingbox"><div class="chips">${ingrLines(m).map((l, j) => `<button class="chip" data-act="ingDel" data-wk="${wk}" data-i="${i}" data-j="${j}" aria-label="${esc(l)} löschen">${esc(l)}<span>×</span></button>`).join("")}
-        <input class="ingadd" data-wk="${wk}" data-i="${i}" placeholder="Zutat hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Zutat hinzufügen"></div></div>` : ""}</div>`;
+        <input class="ingadd" data-wk="${wk}" data-i="${i}" placeholder="Zutat hinzufügen" enterkeyhint="next" autocomplete="off" aria-label="Zutat hinzufügen"></div>
+        ${m.hold || m.url ? `<div class="flex" style="margin-top:10px;white-space:nowrap">${m.url ? `<a class="btn soft sm" href="${esc(m.url)}" target="_blank" rel="noopener">Rezept öffnen</a>` : ""}<span class="grow"></span>${m.hold ? `<button class="btn sm" data-act="ingSend" data-wk="${wk}" data-i="${i}">Auf die Einkaufsliste</button>` : ""}</div>` : ""}</div>` : ""}</div>`;
   }
   h += `</div>`;
   const ideas = Object.entries(S.ideas||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
@@ -658,6 +660,40 @@ function guessStore(t, fallback){
 }
 const storeOf = i => i.store || "rewe";
 let shopStore = "rewe";
+/* ----- Rezeptlink: Name und Zutaten aus der Seite lesen (schema.org/Recipe) -----
+   Rezeptseiten erlauben keinen direkten Abruf aus dem Browser, daher über öffentliche CORS-Proxys (nur die Rezept-URL wird gesendet). */
+const PROXIES = [u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`, u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`, u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`];
+async function fetchPage(url){
+  for (const p of PROXIES){
+    try { const r = await fetch(p(url), { signal: AbortSignal.timeout(10000) }); if (r.ok){ const t = await r.text(); if (t.length > 500) return t; } } catch {}
+  }
+  throw new Error("nicht erreichbar");
+}
+function parseRecipe(html){
+  const doc = new DOMParser().parseFromString(html, "text/html"), clean = x => String(x||"").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+  const dec = x => { const t = document.createElement("textarea"); t.innerHTML = x; return t.value; };
+  let found = null;
+  const walk = o => { if (!o || found || typeof o !== "object") return; if (Array.isArray(o)) return o.forEach(walk);
+    const ty = [].concat(o["@type"]||[]); if (ty.includes("Recipe")) { found = o; return; } Object.values(o).forEach(walk); };
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(sc => { try { walk(JSON.parse(sc.textContent)); } catch {} });
+  let name = found?.name, ingr = [].concat(found?.recipeIngredient || found?.ingredients || []);
+  if (!ingr.length) ingr = [...doc.querySelectorAll('[itemprop="recipeIngredient"],[itemprop="ingredients"]')].map(e => e.textContent);
+  name ||= doc.querySelector('meta[property="og:title"]')?.content || doc.title;
+  return { name: dec(clean(name)).replace(/\s*[|–-]\s*[^|–-]*$/, n => /rezept|chefkoch|\.de|\.com/i.test(n) ? "" : n), ingr: [...new Set(ingr.map(x => dec(clean(x))).filter(Boolean))] };
+}
+async function importRecipe(wk, i, url){
+  const base = `meals/${wk}/days/${i}`;
+  put(`${base}/dish`, "Rezept wird geladen …"); editing = false; render();
+  try {
+    const r = parseRecipe(await fetchPage(url));
+    if (!r.ingr.length) throw new Error("keine Zutaten");
+    const old = ingrLines(S.meals?.[wk]?.days?.[i]);
+    put(`${base}/dish`, r.name || "Rezept"); put(`${base}/url`, url); put(`${base}/hold`, true);
+    put(`${base}/ingr`, [...new Set([...old, ...r.ingr])].join("\n"));
+    openDetails.add(`${wk}-${i}`); toast(`${r.ingr.length} Zutaten übernommen`);
+  } catch { put(`${base}/dish`, null); put(`${base}/url`, url); toast("Rezept konnte nicht gelesen werden"); }
+  syncMeal(wk, i); render();
+}
 function toast(msg){
   let el = document.getElementById("toast"); if (!el){ el = document.createElement("div"); el.id = "toast"; document.body.appendChild(el); }
   el.textContent = msg; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2200);
@@ -688,7 +724,7 @@ function syncMeal(wk, i){
     else { want.delete(k); if ((it.src||"") !== (m.dish||"")) put(`shop/${id}/src`, m.dish || null); }
   });
   const open = new Set(Object.values(S.shop||{}).filter(it => !it.done).map(it => normKey(it.t)));
-  want.forEach((l, k) => { if (!open.has(k)) addShop(l, m.dish || "", null, tag); });
+  if (!m.hold) want.forEach((l, k) => { if (!open.has(k)) addShop(l, m.dish || "", null, tag); });   // importierte Zutaten erst nach "Auf die Einkaufsliste"
 }
 let legacyDone = false;
 function linkLegacy(){   // Einträge aus der Zeit vor der Verknüpfung zuordnen oder entfernen
@@ -938,6 +974,7 @@ document.addEventListener("click", e => {
   else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
   else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : null); }
   else if (a === "ideaDel") put(`ideas/${d.id}`, null);
+  else if (a === "ingSend"){ put(`meals/${d.wk}/days/${d.i}/hold`, null); syncMeal(d.wk, d.i); toast("Zutaten auf der Einkaufsliste"); }
   else if (a === "ingDel"){ const L = ingrLines(S.meals?.[d.wk]?.days?.[d.i]); L.splice(+d.j, 1); put(`meals/${d.wk}/days/${d.i}/ingr`, L.length ? L.join("\n") : null); syncMeal(d.wk, d.i); }
   else if (a === "ingr"){ openDetails.has(d.k) ? openDetails.delete(d.k) : openDetails.add(d.k); }
   else if (a === "cook") put(`meals/${d.wk}/days/${d.i}/cook`, d.w === "n" ? null : d.w);
@@ -990,7 +1027,10 @@ document.addEventListener("change", e => {
   const hd = e.target.dataset.hhdue;
   if (hd && e.target.value){ const s = hhState(HH.find(x => x.id === hd)); put(`hh/${hd}/next`, { due: e.target.value, owner: s.owner }); editing = false; return render(); }
   const f = e.target.dataset.field; if (!f) return;
-  let v = e.target.value.trim(); if (e.target.matches("textarea.dish")) v = v.replace(/\s*\n\s*/g, " "); put(f, v === "" ? null : (f.endsWith("shopDay") ? +v : v));
+  let v = e.target.value.trim(); if (e.target.matches("textarea.dish")) v = v.replace(/\s*\n\s*/g, " ");
+  const rm = e.target.matches("textarea.dish") && v.match(/https?:\/\/\S+/) && f.match(/^meals\/([^/]+)\/days\/(\d)\/dish$/);
+  if (rm){ importRecipe(rm[1], rm[2], v.match(/https?:\/\/\S+/)[0]); return; }
+  if (v === "" && /\/dish$/.test(f)){ const b = f.slice(0, -5); put(`${b}/url`, null); put(`${b}/hold`, null); } put(f, v === "" ? null : (f.endsWith("shopDay") ? +v : v));
   const mm = f.match(/^meals\/([^/]+)\/days\/(\d)\/(ingr|dish)$/); if (mm) syncMeal(mm[1], mm[2]);
 });
 document.addEventListener("submit", e => {
