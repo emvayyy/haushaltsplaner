@@ -19,6 +19,7 @@ class HausView extends WatchUi.View {
 
     var model;
     var page = 0;
+    var whoSel = 0;      // Auswahl auf der Personen-Seite (Tasten hoch/runter, Start)
     hidden var lastKey = null;
 
     function initialize(m) {
@@ -165,8 +166,14 @@ class HausView extends WatchUi.View {
         var ys = [(h * 0.25).toNumber(), (h * 0.56).toNumber()], ws = ["a", "b"];
         for (var i = 0; i < 2; i++) {
             dc.setColor(ownerColor(ws[i]), Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(x, ys[i], bw, bh, bh / 3);
-            dc.setColor(BG, Graphics.COLOR_TRANSPARENT);
+            if (i == whoSel) {
+                dc.fillRoundedRectangle(x, ys[i], bw, bh, bh / 3);
+                dc.setColor(BG, Graphics.COLOR_TRANSPARENT);
+            } else {
+                dc.setPenWidth(3);
+                dc.drawRoundedRectangle(x, ys[i], bw, bh, bh / 3);
+                dc.setPenWidth(1);
+            }
             dc.drawText(w / 2, ys[i] + bh / 2, Graphics.FONT_MEDIUM, model.name(ws[i]), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }

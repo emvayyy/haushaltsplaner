@@ -14,16 +14,28 @@ class HausDelegate extends WatchUi.BehaviorDelegate {
         view = v;
     }
 
-    function onNextPage() { return view.go(1); }
-    function onPreviousPage() { return view.go(-1); }
+    function onNextPage() { return isWho() ? moveWho() : view.go(1); }
+    function onPreviousPage() { return isWho() ? moveWho() : view.go(-1); }
+
+    hidden function isWho() { return view.cur()[:k] == :who; }
+
+    hidden function moveWho() {
+        view.whoSel = 1 - view.whoSel;
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    hidden function pickWho(w) {
+        model.setMe(w);
+        view.page = 0;
+        WatchUi.requestUpdate();
+    }
 
     function onTap(evt) {
         var pg = view.cur();
         if (pg[:k] == :who) {
             var y = evt.getCoordinates()[1];
-            model.setMe(y < System.getDeviceSettings().screenHeight / 2 ? "a" : "b");
-            view.page = 0;
-            WatchUi.requestUpdate();
+            pickWho(y < System.getDeviceSettings().screenHeight / 2 ? "a" : "b");
             return true;
         }
         act();
@@ -32,7 +44,7 @@ class HausDelegate extends WatchUi.BehaviorDelegate {
 
     function onSelect() {
         var pg = view.cur();
-        if (pg[:k] == :who) { return true; }
+        if (pg[:k] == :who) { pickWho(view.whoSel == 0 ? "a" : "b"); return true; }
         act();
         return true;
     }
