@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221215547";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221215719";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -513,9 +513,8 @@ function vHeute(){
     <div class="s">${doneN} von ${DAILY.length} Katzenaufgaben erledigt${due.length ? ` · ${due.length} im Haushalt fällig` : ""}</div></div></div></div>`;
   // an diesem Tag erledigte Haushaltsaufgaben bleiben als grüne Kachel stehen (antippen macht es rückgängig)
   const doneHH = HH.map(t => [t, hhState(t).log.find(l => l.date === dk && !l.legacy)]).filter(([t, l]) => l && !due.some(([x]) => x.id === t.id));
-  if (due.length || doneHH.length) h += `<div class="sec">Im Haushalt fällig${due.length ? `<span class="pill ${due.some(([,s])=>s.late)?"warn":""}">${due.length}</span>` : ""}</div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}${doneHH.map(([t, l]) => hhDoneTile(t, l)).join("")}</div>`;
-  const mt = muellTiles(d, dk, isToday);
-  if (mt.length) h += `<div class="sec">Müll</div><div class="grid2">${mt.join("")}</div>`;
+  const mt = muellTiles(d, dk, isToday), mOpen = mt.filter(x => !x.includes("tile done")).length, nOpen = due.length + mOpen;
+  if (due.length || doneHH.length || mt.length) h += `<div class="sec">Im Haushalt fällig${nOpen ? `<span class="pill ${due.some(([,s])=>s.late) || mt.some(x => x.includes(" late "))?"warn":""}">${nOpen}</span>` : ""}</div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}${mt.join("")}${doneHH.map(([t, l]) => hhDoneTile(t, l)).join("")}</div>`;
   const cat = ids => ids.map(id => dailyTile(DAILY.find(t => t.id === id), dk, isToday)).join("");
   h += `<div class="sec">Katzen</div><div class="gcat"><div class="g1">${cat(["klo"])}</div><div class="g3">${cat(["fut_m","fut_mi","fut_a"])}</div><div class="g2">${cat(["tab_m","tab_a"])}</div>${isToday && pillLow() ? `<div class="g1">${pillTile()}</div>` : ""}${isToday && filtLow() ? `<div class="g1">${filtTile()}</div>` : ""}</div>`;
   if (isWinter(d)) h += `<div class="sec">Querlüften<span class="pill">${tempC != null ? `Trier ${fmtN(tempC)} °C · ${airMin()} Min` : `${airMin()} Min`}</span></div><div class="grid2">${AIR.map(t => airTile(t, dk, isToday)).join("")}</div>`;
