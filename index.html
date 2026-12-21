@@ -59,6 +59,7 @@ nav button.on{color:var(--acc)}
 .late .chk{border-color:var(--warn)}
 .done .t{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
 .av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;border:0;padding:0}
+.av.ab{background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%);display:flex;font-size:11px}.av.ab .h{flex:1;text-align:center}
 .av.a{background:var(--a)}.av.b{background:var(--b)}.av.n{background:var(--line);color:var(--mute)}
 button.av{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
 .nm{font-weight:600}.nm.a{color:var(--a)}.nm.b{color:var(--b)}
@@ -136,6 +137,7 @@ header .dnav .ib+.ib{margin-left:6px}
 .btn svg{width:18px;height:18px}
 .ck-a .dish,.ck-a .tm{background:color-mix(in srgb,var(--a) 20%,var(--field))}
 .ck-b .dish,.ck-b .tm{background:color-mix(in srgb,var(--b) 20%,var(--field))}
+.ck-ab .dish,.ck-ab .tm{background:linear-gradient(90deg,color-mix(in srgb,var(--a) 20%,var(--field)),color-mix(in srgb,var(--b) 20%,var(--field)))}
 .gcat{display:grid;gap:8px;margin-bottom:10px}.gcat>div{display:grid;gap:8px}.g1{grid-template-columns:1fr}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .g3 .tile{padding:10px}.g3 .tile .t{font-size:15px;hyphens:auto}.g3 .tile .s{font-size:12px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
@@ -167,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221063312";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221063759";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -289,7 +291,10 @@ const monday = d => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate())
 function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y = new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
 const diff = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
 const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const av = (w, act = "") => act ? `<button class="av ${w||"n"}" ${act} aria-label="Zuständig: ${esc(nm(w))}, tippen zum Wechseln">${esc(ini(w))}</button>` : `<span class="av ${w||"n"}">${esc(ini(w))}</span>`;
+const av = (w, act = "") => w === "ab" ? avBoth(act) : avOne(w, act);
+const avBoth = act => { const c = `<span class="h">${esc(ini("a"))}</span><span class="h">${esc(ini("b"))}</span>`;   // geteilter Kreis: beide
+  return act ? `<button class="av ab" ${act} aria-label="Zuständig: beide, tippen zum Wechseln">${c}</button>` : `<span class="av ab">${c}</span>`; };
+const avOne = (w, act = "") => act ? `<button class="av ${w||"n"}" ${act} aria-label="Zuständig: ${esc(nm(w))}, tippen zum Wechseln">${esc(ini(w))}</button>` : `<span class="av ${w||"n"}">${esc(ini(w))}</span>`;
 const nameTag = w => `<span class="nm ${w||""}">${esc(nm(w))}</span>`;
 const fmtDate = k => { const d = parse(k); return `${WD[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.`; };
 const longDate = d => `${WD_LONG[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
@@ -480,12 +485,12 @@ function vHeute(){
   if (isWinter(d)) h += `<div class="sec">Querlüften<span class="pill">${tempC != null ? `Trier ${fmtN(tempC)} °C · ${airMin()} Min` : `${airMin()} Min`}</span></div><div class="grid2">${AIR.map(t => airTile(t, dk, isToday)).join("")}</div>`;
   const wk = key(monday(d)), idx = (d.getDay()+6)%7, m = S.meals?.[wk]?.days?.[idx];
   h += `<div class="sec">Essen</div><div class="card"><div class="row tap" data-tab="essen">
-    <div class="grow"><div class="t">${m?.dish ? esc(m.dish) : "Noch nichts geplant"}</div>${m?.cook || m?.time ? `<div class="s">${m.time ? `${esc(m.time)} Uhr` : ""}${m.time && m.cook ? " · " : ""}${m.cook ? `kocht ${nameTag(m.cook)}` : ""}</div>` : ""}</div>
+    <div class="grow"><div class="t">${m?.dish ? esc(m.dish) : "Noch nichts geplant"}</div>${m?.cook || m?.time ? `<div class="s">${m.time ? `${esc(m.time)} Uhr` : ""}${m.time && m.cook ? " · " : ""}${m.cook === "ab" ? "kochen zusammen" : m.cook ? `kocht ${nameTag(m.cook)}` : ""}</div>` : ""}</div>
     ${m?.cook ? av(m.cook) : ""}<span style="color:var(--mute)">${I.right}</span></div></div>`;
   const cnt = { a:0, b:0 }, mon = monday(d), end = key(addDays(mon,6)), monK = key(mon);
   for (let i=0;i<7;i++) Object.values(S.checks?.[key(addDays(mon,i))]||{}).forEach(c => { if (c.by in cnt) cnt[c.by]++; });
   HH.forEach(t => Object.values(S.hh?.[t.id]?.log||{}).forEach(l => { if (l.date >= monK && l.date <= end && l.by in cnt) cnt[l.by]++; }));
-  for (let i=0;i<7;i++){ const m = S.meals?.[monK]?.days?.[i]; if (m?.dish && m.cook in cnt && key(addDays(mon,i)) <= today()) cnt[m.cook]++; }   // Kochen zählt für den eingetragenen Koch
+  for (let i=0;i<7;i++){ const m = S.meals?.[monK]?.days?.[i]; if (m?.dish && m.cook && key(addDays(mon,i)) <= today()) [...m.cook].forEach(w => { if (w in cnt) cnt[w]++; }); }   // Kochen zählt für den eingetragenen Koch
   const tot = Math.max(1, cnt.a + cnt.b);
   h += `<div class="sec">Diese Woche erledigt</div><div class="card pad"><div class="score">${["a","b"].map(w => `<div><b class="nm ${w}">${cnt[w]}</b><span class="s">${esc(nm(w))}</span><div class="bar"><i style="width:${cnt[w]/tot*100}%;background:var(--${w})"></i></div></div>`).join("")}</div></div>`;
   return h;
@@ -1043,7 +1048,7 @@ document.addEventListener("click", e => {
   else if (a === "expOpen") openExp = openExp === d.id ? null : d.id;
   else if (a === "expDel"){ put(`money/${d.id}`, null); openExp = null; }
   else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
-  else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : null); }
+  else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : c === "b" ? "ab" : null); }
   else if (a === "ideaDel") put(`ideas/${d.id}`, null);
   else if (a === "dayClear"){ put(`meals/${d.wk}/days/${d.i}`, null); syncMeal(d.wk, d.i); openDetails.delete(`${d.wk}-${d.i}`); toast("Tag geleert"); }
   else if (a === "ingSend"){ put(`meals/${d.wk}/days/${d.i}/hold`, null); syncMeal(d.wk, d.i); toast("Zutaten auf der Einkaufsliste"); }
