@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221103205";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221123228";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -644,10 +644,12 @@ const AISLES = [
   ["vorrat",  "Öl, Saucen, Nudeln, Oliven, Gewürze"],
   ["glas",    "Konserven, Tee, Backen"],
   ["tk",      "TK"],
+  ["drink",   "Getränke"],
   ["sonst",   "Sonstiges"],
 ];
 const KW = [   // Reihenfolge = Priorität beim automatischen Einsortieren
   ["tk",     "=tk tiefkühl gefroren pizza pommes =eis rahmspinat"],
+  ["drink",  "wasser sprudel =saft orangensaft apfelsaft traubensaft multivitamin direktsaft limo cola fanta sprite =mate club-mate eistee bier radler rotwein weißwein =wein rosé sekt prosecco tonic schorle sirup energy smoothie kombucha"],
   ["glas",   "glas gläser eingelegt konserv =dose kidney =mais kokosmilch pesto apfelmus marmelade sauerkraut rotkohl gewürzgurke tee mehl zucker hefe backpulver vanille kakao speisestärke puderzucker natron"],
   ["vorrat", "=öl olivenöl rapsöl essig sauce soße ketchup senf mayo nudel pasta spaghetti penne fusilli lasagneplatte =reis olive gewürz =salz pfeffer paprikapulver curry brühe linsen kichererbsen passata tomatenmark couscous bulgur haferflocken müsli"],
   ["snacks", "chips flips nüsse erdnüss cracker salzstange schokolade gummibär keks popcorn riegel snack"],
