@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221085318";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221093531";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -209,9 +209,14 @@ const HH = [
   { cat: "Wohnung", id: "wischen",     t: "Wischen mit Dampfreiniger",     every: [1,"m"], grace: 3, start: "b", first: "2026-12-22" },
   { cat: "Wohnung", id: "pflanzen",    t: "Pflanzen checken",              every: [1,"w"], anchor: 1, grace: 2, start: "a", first: "2026-12-21", fixed: true },   // bleibt bei Marv
   { cat: "Wohnung", id: "fenster",     t: "Fenster putzen",                every: [6,"m"], grace: 14, start: "b", first: "2027-03-15" },
+  { cat: "Geräte",  id: "sm_sieb",     t: "Spülmaschinensieb auswaschen",  every: [2,"w"], grace: 3, start: "a", first: "2026-12-27" },
+  { cat: "Geräte",  id: "sm_wisch",    t: "Spülmaschine auswischen",       every: [1,"m"], grace: 5, start: "b", first: "2027-01-03" },
+  { cat: "Geräte",  id: "sm_rein",     t: "Spülmaschinenreiniger",         every: [2,"m"], grace: 7, start: "a", first: "2027-01-10" },
+  { cat: "Geräte",  id: "wm_wisch",    t: "Waschmaschine: Dichtung und Glas auswischen", every: [1,"m"], grace: 5, start: "b", first: "2026-12-30" },
+  { cat: "Geräte",  id: "wm_rein",     t: "Waschmaschinenreiniger",        every: [2,"m"], grace: 7, start: "b", first: "2027-01-17" },
   { cat: "Wohnung", id: "wasser2026",  t: "Wasserzähler ablesen",          once: true, first: "2026-12-27", until: "2027-01-05", grace: 9, start: "a", every: [1,"w"] },
 ];
-const CATS = ["Bad", "Katzen", "Wohnung"];
+const CATS = ["Bad", "Katzen", "Wohnung", "Geräte"];
 const WD = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const WD_LONG = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const MON = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
