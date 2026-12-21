@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221063759";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221070458";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -207,6 +207,7 @@ const HH = [
   { cat: "Katzen",  id: "streu",       t: "Katzenstreu komplett erneuern", every: [2,"m"], grace: 7, start: "b", startIn: 10 },
   { cat: "Wohnung", id: "bett",        t: "Bett frisch beziehen",          every: [1,"m"], grace: 3, start: "a", startIn: 3 },
   { cat: "Wohnung", id: "wischen",     t: "Wischen mit Dampfreiniger",     every: [1,"m"], grace: 3, start: "b", first: "2026-12-22" },
+  { cat: "Wohnung", id: "pflanzen",    t: "Pflanzen checken",              every: [1,"w"], anchor: 1, grace: 2, start: "a", first: "2026-12-21" },
   { cat: "Wohnung", id: "fenster",     t: "Fenster putzen",                every: [6,"m"], grace: 14, start: "b", first: "2027-03-15" },
   { cat: "Wohnung", id: "wasser2026",  t: "Wasserzähler ablesen",          once: true, first: "2026-12-27", until: "2027-01-05", grace: 9, start: "a", every: [1,"w"] },
 ];
