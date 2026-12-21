@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221215442";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221215547";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -411,6 +411,7 @@ MUELL_DATES.T = "13.04 04.10";
 const MUELL_NAME = { R: "Restmüll", P: "Papier + Gelber Sack", T: "Alttextilien" };
 const MUELL = {};
 Object.entries(MUELL_DATES).forEach(([k, v]) => v.split(" ").forEach(dm => { const [d, m] = dm.split("."); (MUELL[`2027-${m}-${d}`] ||= []).push(k); }));
+MUELL["2026-12-22"] = ["R"];   // Restmüll Dezember 2026 (Marvs Angabe)
 const muellTxt = (dk, bins) => (MUELL[dk]||[]).filter(k => !bins || k !== "T").map(k => MUELL_NAME[k]).join(" und ");
 const hasBin = dk => (MUELL[dk]||[]).some(k => k !== "T");
 function muellTiles(d, dk, isToday){
