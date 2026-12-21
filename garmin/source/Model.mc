@@ -356,7 +356,7 @@ class Model {
         var lid = Time.now().value().format("%x") + (Math.rand() % 46656).format("%x");
         var prev = { "due" => Cal.key(s[:due]), "owner" => s[:owner] };
         var owner = s[:owner];
-        var flip = "a".equals(owner) ? "b" : "a";
+        var flip = t["fixed"] == true ? owner : ("a".equals(owner) ? "b" : "a");   // feste Zuständigkeit wechselt nicht
         var next;
         if (t["once"] == true) { next = { "due" => prev["due"], "owner" => owner, "done" => true }; }
         else { next = { "due" => Cal.key(Cal.nextDue(day, t)), "owner" => flip }; }

@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221070458";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221070614";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -207,7 +207,7 @@ const HH = [
   { cat: "Katzen",  id: "streu",       t: "Katzenstreu komplett erneuern", every: [2,"m"], grace: 7, start: "b", startIn: 10 },
   { cat: "Wohnung", id: "bett",        t: "Bett frisch beziehen",          every: [1,"m"], grace: 3, start: "a", startIn: 3 },
   { cat: "Wohnung", id: "wischen",     t: "Wischen mit Dampfreiniger",     every: [1,"m"], grace: 3, start: "b", first: "2026-12-22" },
-  { cat: "Wohnung", id: "pflanzen",    t: "Pflanzen checken",              every: [1,"w"], anchor: 1, grace: 2, start: "a", first: "2026-12-21" },
+  { cat: "Wohnung", id: "pflanzen",    t: "Pflanzen checken",              every: [1,"w"], anchor: 1, grace: 2, start: "a", first: "2026-12-21", fixed: true },   // bleibt bei Marv
   { cat: "Wohnung", id: "fenster",     t: "Fenster putzen",                every: [6,"m"], grace: 14, start: "b", first: "2027-03-15" },
   { cat: "Wohnung", id: "wasser2026",  t: "Wasserzähler ablesen",          once: true, first: "2026-12-27", until: "2027-01-05", grace: 9, start: "a", every: [1,"w"] },
 ];
@@ -790,7 +790,7 @@ const stableJSON = v => v && typeof v === "object" ? (Array.isArray(v) ? "[" + v
 function watchData(){
   const c = cfg(), hh = {};
   HH.forEach((t, i) => { const s = hhState(t), o = { i, t: t.t, cat: t.cat, n: t.every[0], u: t.every[1], grace: t.grace || 0, due: s.due, owner: s.owner };
-    if (t.anchor != null) o.anchor = t.anchor; if (t.once) o.once = true; if (t.until) o.until = t.until; if (s.done) o.done = true; hh[t.id] = o; });
+    if (t.anchor != null) o.anchor = t.anchor; if (t.once) o.once = true; if (t.fixed) o.fixed = true; if (t.until) o.until = t.until; if (s.done) o.done = true; hh[t.id] = o; });
   return { v: 1, names: { a: c.names.a, b: c.names.b }, klo: { a: c.katzenklo.a, b: c.katzenklo.b }, hh,
     daily: DAILY.map(t => t.owner ? { id: t.id, t: t.t, due: t.due, klo: true } : { id: t.id, t: t.t, due: t.due }),
     air: AIR.map(t => ({ id: t.id, t: t.t, due: t.due })), airMin: AIR_MIN };
@@ -1008,7 +1008,7 @@ function hhDone(id){
   const t = HH.find(x => x.id === id), s = hhState(t), lid = uid();
   if (s.done) return;
   put(`hh/${id}/log/${lid}`, { date: today(), at: nowT(), ts: Date.now(), by: me(), owner: s.owner, prev: { due: s.due, owner: s.owner } });
-  put(`hh/${id}/next`, t.once ? { due: s.due, owner: s.owner, done: true } : { due: nextDue(today(), t), owner: flip(s.owner) });
+  put(`hh/${id}/next`, t.once ? { due: s.due, owner: s.owner, done: true } : { due: nextDue(today(), t), owner: t.fixed ? s.owner : flip(s.owner) });
 }
 function hhUndo(id, lid){
   const t = HH.find(x => x.id === id), s = hhState(t), l = S.hh?.[id]?.log?.[lid]; if (!l) return;
