@@ -38,6 +38,7 @@ jobs:
           connect-iq-sdk-manager agreement accept
           connect-iq-sdk-manager login
           connect-iq-sdk-manager sdk set ">=7.0.0"
+          connect-iq-sdk-manager device list 2>&1 | grep -i "forerunner\|fr1[0-9]" || true
           connect-iq-sdk-manager device download --manifest=garmin/manifest.xml
           echo "$(connect-iq-sdk-manager sdk current-path --bin)" >> "$GITHUB_PATH"
 
