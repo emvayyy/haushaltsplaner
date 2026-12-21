@@ -1,4 +1,4 @@
-# Baut die Garmin-Uhr-App (Ordner garmin/) für Forerunner 965 und 165 / 165 Music.
+# Baut die Garmin-Uhr-App (Ordner garmin/) für Forerunner 965, 165 und 170.
 # Benötigte Secrets: GARMIN_USERNAME, GARMIN_PASSWORD (Garmin-Konto, für SDK und Gerätedateien).
 # Optional: GARMIN_DEV_KEY (Signierschlüssel, base64), HAUSHALT_CODE (Haushalts-Code für die USB-Variante).
 name: Garmin-Uhr-App
@@ -65,7 +65,7 @@ jobs:
           if [ -n "$HAUSHALT_CODE" ]; then
             sed -i "s|<property id=\"code\" type=\"string\"></property>|<property id=\"code\" type=\"string\">$HAUSHALT_CODE</property>|" garmin/resources/settings/properties.xml
           fi
-          for d in fr965 fr165 fr165m; do
+          for d in fr965 fr165 fr165m fr170 fr170m; do
             monkeyc -f garmin/monkey.jungle -d "$d" -r -w -l 0 -y "$RUNNER_TEMP/key.der" -o "out/usb/HAUSHALT-$d.prg"
           done
           ls -la out/*

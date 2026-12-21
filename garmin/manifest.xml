@@ -5,6 +5,8 @@
             <iq:product id="fr965"/>
             <iq:product id="fr165"/>
             <iq:product id="fr165m"/>
+            <iq:product id="fr170"/>
+            <iq:product id="fr170m"/>
         </iq:products>
         <iq:permissions>
             <iq:uses-permission id="Communications"/>
