@@ -167,7 +167,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261220221252";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221063312";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -861,12 +861,13 @@ document.addEventListener("pointerdown", e => {
   e.preventDefault();
   const row = h.closest(".srow"), list = row.parentElement;
   list.classList.add("dragging"); row.classList.add("lift");
-  drag = { row, list, id: row.dataset.id };
+  drag = { row, list, id: row.dataset.id, y0: e.clientY, moved: false };
   try { h.setPointerCapture(e.pointerId); } catch {}
 });
 document.addEventListener("pointermove", e => {
   if (!drag) return; e.preventDefault();
   const y = e.clientY, { row, list } = drag;
+  if (!drag.moved && Math.abs(y - drag.y0) < 6) return; drag.moved = true;
   const sibs = [...list.children].filter(x => x !== row);
   let before = sibs.find(x => { const r = x.getBoundingClientRect(); return r.top + r.height/2 > y; }) || null;
   if (before === list.firstElementChild || (before && before === sibs[0])) before = sibs[1] || null;   // nie vor die erste Überschrift
@@ -875,7 +876,11 @@ document.addEventListener("pointermove", e => {
 }, { passive: false });
 function endDrag(){
   if (!drag) return;
-  const { row, list, id } = drag; drag = null;
+  const { row, list, id, moved } = drag; drag = null;
+  if (!moved){   // kurz getippt: Auswahl für Laden und Bereich öffnen
+    list.classList.remove("dragging"); row.classList.remove("lift");
+    const k = "sh-" + id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); pending = false; return render();
+  }
   let p = row.previousElementSibling; while (p && !p.classList.contains("sh")) p = p.previousElementSibling;
   const cat = p?.dataset.cat || "sonst";
   const prev = row.previousElementSibling?.classList.contains("srow") ? S.shop?.[row.previousElementSibling.dataset.id] : null;
