@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221215221";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221215442";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -403,17 +403,22 @@ function dailyTile(t, dk, isToday){
 }
 /* ----- Querlüften im Winter (Oktober bis April), mit Timer (5 Min unter 5 °C, sonst 10) ----- */
 /* ----- Müllabfuhr Trier 2027 (A.R.T.-Abfuhrkalender, Stand 21.12.2026): R = Restmüll, P = Papier und Gelber Sack.
-   Am Vorabend Kachel "rausstellen", am Abfuhrtag morgens "reinholen". */
+   T = Alttextilien. Am Vorabend Kachel "rausstellen", am Abfuhrtag bis 10 Uhr "Tonne rein" (nicht bei Alttextilien);
+   nicht reingeholte Tonnen bleiben auf Heute angepinnt, bis jemand abhakt. */
 const MUELL_DATES = { R: "06.01 20.01 03.02 17.02 03.03 17.03 01.04 14.04 28.04 12.05 26.05 09.06 23.06 07.07 21.07 04.08 18.08 01.09 15.09 29.09 13.10 27.10 10.11 24.11 08.12 22.12",
   P: "12.01 10.02 10.03 09.04 05.05 09.06 07.07 04.08 01.09 29.09 27.10 25.11 23.12" };
-const MUELL_NAME = { R: "Restmüll", P: "Papier + Gelber Sack" };
+MUELL_DATES.T = "13.04 04.10";
+const MUELL_NAME = { R: "Restmüll", P: "Papier + Gelber Sack", T: "Alttextilien" };
 const MUELL = {};
 Object.entries(MUELL_DATES).forEach(([k, v]) => v.split(" ").forEach(dm => { const [d, m] = dm.split("."); (MUELL[`2027-${m}-${d}`] ||= []).push(k); }));
-const muellTxt = dk => (MUELL[dk]||[]).map(k => MUELL_NAME[k]).join(" und ");
+const muellTxt = (dk, bins) => (MUELL[dk]||[]).filter(k => !bins || k !== "T").map(k => MUELL_NAME[k]).join(" und ");
+const hasBin = dk => (MUELL[dk]||[]).some(k => k !== "T");
 function muellTiles(d, dk, isToday){
   const out = [], tom = key(addDays(d, 1));
   if (MUELL[tom]) out.push(dailyTile({ id: "muell_raus", t: `Müll raus: ${muellTxt(tom)}`, due: 21 }, dk, isToday));
-  if (MUELL[dk]) out.push(dailyTile({ id: "muell_rein", t: `Tonne rein: ${muellTxt(dk)}`, due: 18 }, dk, isToday));
+  if (isToday) Object.keys(MUELL).filter(x => x < dk && hasBin(x) && !S.checks?.[x]?.muell_rein).sort()
+    .forEach(x => out.push(dailyTile({ id: "muell_rein", t: `Tonne rein: ${muellTxt(x, true)}`, due: 10 }, x, false)));   // überfällig, angepinnt
+  if (hasBin(dk)) out.push(dailyTile({ id: "muell_rein", t: `Tonne rein: ${muellTxt(dk, true)}`, due: 10 }, dk, isToday));
   return out;
 }
 const AIR = [ { id: "luft_m", t: "Lüften morgens", due: 11 }, { id: "luft_a", t: "Lüften abends", due: 21 } ];
