@@ -169,7 +169,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221123228";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261221143810";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -214,6 +214,8 @@ const HH = [
   { cat: "Geräte",  id: "sm_rein",     t: "Spülmaschinenreiniger",         every: [2,"m"], grace: 7, start: "a", first: "2027-01-10" },
   { cat: "Geräte",  id: "wm_wisch",    t: "Waschmaschine: Dichtung und Glas auswischen", every: [1,"m"], grace: 5, start: "b", first: "2026-12-30" },
   { cat: "Geräte",  id: "wm_rein",     t: "Waschmaschinenreiniger",        every: [2,"m"], grace: 7, start: "b", first: "2027-01-17" },
+  { cat: "Geräte",  id: "ks_wisch",    t: "Kühlschrank innen auswischen",  every: [1,"m"], grace: 5, start: "a", first: "2027-01-07" },
+  { cat: "Geräte",  id: "ks_gross",    t: "Kühlschrank gründlich reinigen", every: [6,"m"], grace: 14, start: "b", first: "2027-01-24" },
   { cat: "Wohnung", id: "wasser2026",  t: "Wasserzähler ablesen",          once: true, first: "2026-12-27", until: "2027-01-05", grace: 9, start: "a", every: [1,"w"] },
 ];
 const CATS = ["Bad", "Katzen", "Wohnung", "Geräte"];
