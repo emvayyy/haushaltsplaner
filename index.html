@@ -146,6 +146,18 @@ header .dnav .ib+.ib{margin-left:6px}
 .tile .t{line-height:1.25}
 .tile.mine{border-color:var(--acc)}.tile.mine::before{display:none}
 .tile.late{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
+.spark{position:fixed;z-index:200;pointer-events:none;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spark .75s cubic-bezier(.2,.7,.3,1) forwards;opacity:0}
+.spark.dot{clip-path:none;border-radius:50%}
+@keyframes spark{0%{opacity:1;transform:translate(0,0) scale(.6) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2) rotate(var(--r))}}
+.tile.pop{animation:pop .4s ease-out}.tile.pop .chk{animation:chkpop .45s ease-out}
+@keyframes pop{0%{transform:scale(.95)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes chkpop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+.row.leaving .chk{background:var(--ok);border-color:var(--ok);animation:chkpop .3s ease-out}.row.leaving .chk svg{opacity:1}
+.row.leaving .t{text-decoration:line-through;color:var(--mute)}
+.row.leaving{animation:leave .38s ease-in forwards}
+@keyframes leave{0%,35%{opacity:1;transform:none}100%{opacity:0;transform:translateX(24px)}}
+.xform .chip svg{width:14px;height:14px;margin-right:-2px}
+@media (prefers-reduced-motion: reduce){.tile.pop,.tile.pop .chk,.row.leaving{animation:none}}
 .tile.done{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:color-mix(in srgb,var(--ok) 55%,transparent)}.tile.done .t{color:var(--ink);text-decoration:line-through;text-decoration-thickness:1.5px}.tile.done .s{color:color-mix(in srgb,var(--ok) 70%,var(--ink))}
 .scale{position:relative;margin:10px 0 4px}
 .trk{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px}.trk i{display:block;height:100%}
@@ -169,7 +181,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261221215719";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261224091920";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -350,6 +362,20 @@ function applyTheme(){
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 }
 
+/* ----- Kleine Animationen: Glitzer beim Abhaken ----- */
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function celebrate(x, y, el){
+  if (reduceMotion()) return;
+  if (el){ el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  if (!x && !y) return;
+  const cols = ["#f6c945", "#fff3b0", "var(--ok)", "var(--acc)", "#ffffff"];
+  for (let i = 0; i < 14; i++){
+    const sp = document.createElement("span"), ang = Math.random() * Math.PI * 2, dist = 26 + Math.random() * 38, sz = 5 + Math.random() * 7;
+    sp.className = "spark" + (i % 3 ? "" : " dot");
+    sp.style.cssText = `left:${x - sz/2}px;top:${y - sz/2}px;width:${sz}px;height:${sz}px;background:${cols[i % cols.length]};--dx:${Math.cos(ang)*dist}px;--dy:${Math.sin(ang)*dist - 10}px;--r:${Math.random()*180}deg;animation-delay:${Math.random()*80}ms`;
+    document.body.appendChild(sp); setTimeout(() => sp.remove(), 1000);
+  }
+}
 function render(){
   if (editing || drag){ pending = true; return; }
   applyTheme();
@@ -496,6 +522,22 @@ function hhTile(t, s){
     <div class="top"><span class="chk">${I.check}</span>${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>
     <div class="t">${t.t}</div><div class="s">${dueTxt(s)}</div></div>`;
 }
+/* ----- Flexible Aufgaben (Wäsche, Spülmaschine ausräumen …): von Hand eintragen, zählen für wer einträgt ----- */
+function extraTile(dk, id, x){
+  return `<div class="tile done" data-act="extraDel" data-d="${dk}" data-id="${id}" role="button" aria-label="${esc(x.t)} zurücksetzen">
+    <div class="top"><span class="chk on">${I.check}</span></div><div class="t">${esc(x.t)}</div><div class="s">${nameTag(x.by)}${x.at ? ` · ${x.at}` : ""}</div></div>`;
+}
+function extraRecent(dk){   // zuletzt genutzte Aufgaben als Schnellauswahl
+  const seen = new Map(), now = new Set(Object.values(S.extra?.[dk]||{}).map(x => normKey(x.t)));
+  Object.values(S.extra||{}).forEach(day => Object.values(day||{}).forEach(x => { const k = normKey(x.t); if (!now.has(k) && (!seen.has(k) || seen.get(k).ts < x.ts)) seen.set(k, x); }));
+  return [...seen.values()].sort((a,b) => (b.ts||0) - (a.ts||0)).slice(0, 6);
+}
+function extraForm(dk){
+  const rec = extraRecent(dk);
+  return `<div class="card pad xform">${rec.length ? `<div class="chips" style="margin-bottom:8px">${rec.map(x => `<button class="chip" data-act="extraQuick" data-d="${dk}" data-t="${esc(x.t)}">${I.plus}${esc(x.t)}</button>`).join("")}</div>` : ""}
+    <form class="flex" data-form="extra" data-d="${dk}"><input name="t" placeholder="Weitere Aufgabe erledigt" autocomplete="off" enterkeyhint="done" aria-label="Weitere erledigte Aufgabe"><button class="btn" aria-label="Eintragen">${I.check}</button></form></div>`;
+}
+const addExtra = (dk, t) => put(`extra/${dk}/${uid()}`, { t, by: me(), at: nowT(), ts: Date.now() });
 function hhDoneTile(t, l){
   return `<div class="tile done" data-act="hhUndo" data-id="${t.id}" data-l="${l.id}" role="button" aria-label="${esc(t.t)} zurücksetzen">
     <div class="top"><span class="chk on">${I.check}</span></div><div class="t">${t.t}</div><div class="s">${nameTag(l.by)}${l.at ? ` · ${l.at}` : ""}</div></div>`;
@@ -514,7 +556,10 @@ function vHeute(){
   // an diesem Tag erledigte Haushaltsaufgaben bleiben als grüne Kachel stehen (antippen macht es rückgängig)
   const doneHH = HH.map(t => [t, hhState(t).log.find(l => l.date === dk && !l.legacy)]).filter(([t, l]) => l && !due.some(([x]) => x.id === t.id));
   const mt = muellTiles(d, dk, isToday), mOpen = mt.filter(x => !x.includes("tile done")).length, nOpen = due.length + mOpen;
-  if (due.length || doneHH.length || mt.length) h += `<div class="sec">Im Haushalt fällig${nOpen ? `<span class="pill ${due.some(([,s])=>s.late) || mt.some(x => x.includes(" late "))?"warn":""}">${nOpen}</span>` : ""}</div><div class="grid2">${due.map(([t,s]) => hhTile(t, s)).join("")}${mt.join("")}${doneHH.map(([t, l]) => hhDoneTile(t, l)).join("")}</div>`;
+  const ex = Object.entries(S.extra?.[dk]||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
+  const tiles = due.map(([t,s]) => hhTile(t, s)).join("") + mt.join("") + doneHH.map(([t, l]) => hhDoneTile(t, l)).join("") + ex.map(([id, x]) => extraTile(dk, id, x)).join("");
+  h += `<div class="sec">Im Haushalt fällig${nOpen ? `<span class="pill ${due.some(([,s])=>s.late) || mt.some(x => x.includes(" late "))?"warn":""}">${nOpen}</span>` : ""}</div>${tiles ? `<div class="grid2">${tiles}</div>` : ""}`;
+  if (dayOff <= 0) h += extraForm(dk);
   const cat = ids => ids.map(id => dailyTile(DAILY.find(t => t.id === id), dk, isToday)).join("");
   h += `<div class="sec">Katzen</div><div class="gcat"><div class="g1">${cat(["klo"])}</div><div class="g3">${cat(["fut_m","fut_mi","fut_a"])}</div><div class="g2">${cat(["tab_m","tab_a"])}</div>${isToday && pillLow() ? `<div class="g1">${pillTile()}</div>` : ""}${isToday && filtLow() ? `<div class="g1">${filtTile()}</div>` : ""}</div>`;
   if (isWinter(d)) h += `<div class="sec">Querlüften<span class="pill">${tempC != null ? `Trier ${fmtN(tempC)} °C · ${airMin()} Min` : `${airMin()} Min`}</span></div><div class="grid2">${AIR.map(t => airTile(t, dk, isToday)).join("")}</div>`;
@@ -524,6 +569,7 @@ function vHeute(){
     ${m?.cook ? av(m.cook) : ""}<span style="color:var(--mute)">${I.right}</span></div></div>`;
   const cnt = { a:0, b:0 }, mon = monday(d), end = key(addDays(mon,6)), monK = key(mon);
   for (let i=0;i<7;i++) Object.values(S.checks?.[key(addDays(mon,i))]||{}).forEach(c => { if (c.by in cnt) cnt[c.by]++; });
+  for (let i=0;i<7;i++) Object.values(S.extra?.[key(addDays(mon,i))]||{}).forEach(c => { if (c.by in cnt) cnt[c.by]++; });
   HH.forEach(t => Object.values(S.hh?.[t.id]?.log||{}).forEach(l => { if (l.date >= monK && l.date <= end && l.by in cnt) cnt[l.by]++; }));
   for (let i=0;i<7;i++){ const m = S.meals?.[monK]?.days?.[i]; if (m?.dish && m.cook && key(addDays(mon,i)) <= today()) [...m.cook].forEach(w => { if (w in cnt) cnt[w]++; }); }   // Kochen zählt für den eingetragenen Koch
   const tot = Math.max(1, cnt.a + cnt.b);
@@ -1055,6 +1101,12 @@ document.addEventListener("click", e => {
   const n = e.target.closest("[data-act],[data-tab]"); if (!n) return;
   if (n.dataset.tab){ view = n.dataset.tab; dayOff = 0; weekOff = 0; window.scrollTo(0,0); return render(); }
   const a = n.dataset.act, d = n.dataset;
+  const celebrateNow = (a === "daily" && !S.checks?.[d.d]?.[d.id]) || ["hhDone", "airDone", "pillOrder", "filtOrder"].includes(a);
+  if (celebrateNow) setTimeout(() => celebrate(e.clientX, e.clientY, document.querySelector(`.tile.done[data-id="${d.id}"]`)), 0);
+  if (a === "shop" && !S.shop?.[d.id]?.done && !reduceMotion()){   // erst kurz animieren, dann abhaken
+    const row = n.closest(".row"); if (row && !row.classList.contains("leaving")){ row.classList.add("leaving"); setTimeout(() => { const i = S.shop?.[d.id]; if (i && !i.done) shopDo([[d.id, { ...i, done: true, doneTs: Date.now() }]]); render(); }, 380); }
+    return;
+  }
   if (a === "titleTap"){ if (view !== "heute" || !dayOff) return; dayOff = 0; return render(); }
   if (a === "update"){ location.replace(location.pathname + "?v=" + (updateAvail || Date.now()) + location.hash); return; }
   if (a === "settings"){ view = view === "settings" ? "heute" : "settings"; window.scrollTo(0,0); }
@@ -1062,6 +1114,8 @@ document.addEventListener("click", e => {
   else if (a === "theme") LS.set("hp_theme", d.t);
   else if (a === "day") dayOff = +d.n === 0 ? 0 : dayOff + +d.n;
   else if (a === "week") weekOff = +d.n === 0 ? 0 : weekOff + +d.n;
+  else if (a === "extraDel") put(`extra/${d.d}/${d.id}`, null);
+  else if (a === "extraQuick"){ addExtra(d.d, d.t); render(); const ts = document.querySelectorAll(".tile[data-act=extraDel]"); return celebrate(e.clientX, e.clientY, ts[ts.length-1]); }
   else if (a === "daily") put(`checks/${d.d}/${d.id}`, S.checks?.[d.d]?.[d.id] ? null : { by: me(), at: nowT(), ts: Date.now() });
   else if (a === "kloSwap") put(`kloOwner/${d.d}`, flip(kloOwner(d.d) || "b"));
   else if (a === "hhDone") hhDone(d.id);
@@ -1164,6 +1218,11 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("submit", e => {
   e.preventDefault();
+  if (e.target.dataset.form === "extra"){
+    const v = e.target.t.value.trim(); if (!v) return;
+    const r = e.target.querySelector("button").getBoundingClientRect(); addExtra(e.target.dataset.d, v); e.target.t.value = "";
+    editing = false; pending = false; render(); const ts = document.querySelectorAll(".tile[data-act=extraDel]"); celebrate(r.left + r.width/2, r.top + r.height/2, ts[ts.length-1]); return;
+  }
   if (e.target.dataset.form === "exp"){
     const f = e.target, amt = Math.round(parseFloat(f.amt.value.replace(/[^0-9,.-]/g, "").replace(",", ".")) * 100);
     if (!(amt > 0)){ f.amt.style.borderColor = "var(--warn)"; return; }
