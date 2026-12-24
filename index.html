@@ -156,6 +156,7 @@ header .dnav .ib+.ib{margin-left:6px}
 .row.leaving .t{text-decoration:line-through;color:var(--mute)}
 .row.leaving{animation:leave .38s ease-in forwards}
 @keyframes leave{0%,35%{opacity:1;transform:none}100%{opacity:0;transform:translateX(24px)}}
+.xform .av{width:34px;height:34px;font-size:14px}.xform .av.ab{font-size:12px}
 .xform .chip svg{width:14px;height:14px;margin-right:-2px}
 @media (prefers-reduced-motion: reduce){.tile.pop,.tile.pop .chk,.row.leaving{animation:none}}
 .tile.done{background:color-mix(in srgb,var(--ok) 22%,var(--card));border-color:color-mix(in srgb,var(--ok) 55%,transparent)}.tile.done .t{color:var(--ink);text-decoration:line-through;text-decoration-thickness:1.5px}.tile.done .s{color:color-mix(in srgb,var(--ok) 70%,var(--ink))}
@@ -181,7 +182,7 @@ header .dnav .ib+.ib{margin-left:6px}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261224091920";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261224092141";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -525,7 +526,7 @@ function hhTile(t, s){
 /* ----- Flexible Aufgaben (Wäsche, Spülmaschine ausräumen …): von Hand eintragen, zählen für wer einträgt ----- */
 function extraTile(dk, id, x){
   return `<div class="tile done" data-act="extraDel" data-d="${dk}" data-id="${id}" role="button" aria-label="${esc(x.t)} zurücksetzen">
-    <div class="top"><span class="chk on">${I.check}</span></div><div class="t">${esc(x.t)}</div><div class="s">${nameTag(x.by)}${x.at ? ` · ${x.at}` : ""}</div></div>`;
+    <div class="top"><span class="chk on">${I.check}</span></div><div class="t">${esc(x.t)}</div><div class="s">${x.by === "ab" ? "beide" : nameTag(x.by)}${x.at ? ` · ${x.at}` : ""}</div></div>`;
 }
 function extraRecent(dk){   // zuletzt genutzte Aufgaben als Schnellauswahl
   const seen = new Map(), now = new Set(Object.values(S.extra?.[dk]||{}).map(x => normKey(x.t)));
@@ -535,9 +536,11 @@ function extraRecent(dk){   // zuletzt genutzte Aufgaben als Schnellauswahl
 function extraForm(dk){
   const rec = extraRecent(dk);
   return `<div class="card pad xform">${rec.length ? `<div class="chips" style="margin-bottom:8px">${rec.map(x => `<button class="chip" data-act="extraQuick" data-d="${dk}" data-t="${esc(x.t)}">${I.plus}${esc(x.t)}</button>`).join("")}</div>` : ""}
-    <form class="flex" data-form="extra" data-d="${dk}"><input name="t" placeholder="Weitere Aufgabe erledigt" autocomplete="off" enterkeyhint="done" aria-label="Weitere erledigte Aufgabe"><button class="btn" aria-label="Eintragen">${I.check}</button></form></div>`;
+    <form class="flex" data-form="extra" data-d="${dk}"><input name="t" placeholder="Weitere Aufgabe erledigt" autocomplete="off" enterkeyhint="done" aria-label="Weitere erledigte Aufgabe">${av(extraWho(), `type="button" data-act="extraWho"`)}<button class="btn" aria-label="Eintragen">${I.check}</button></form></div>`;
 }
-const addExtra = (dk, t) => put(`extra/${dk}/${uid()}`, { t, by: me(), at: nowT(), ts: Date.now() });
+let extraBy = null;   // wer die Aufgabe gemacht hat (Kreis tippen: ich, andere Person, beide)
+const extraWho = () => extraBy || me();
+const addExtra = (dk, t) => put(`extra/${dk}/${uid()}`, { t, by: extraWho(), at: nowT(), ts: Date.now() });
 function hhDoneTile(t, l){
   return `<div class="tile done" data-act="hhUndo" data-id="${t.id}" data-l="${l.id}" role="button" aria-label="${esc(t.t)} zurücksetzen">
     <div class="top"><span class="chk on">${I.check}</span></div><div class="t">${t.t}</div><div class="s">${nameTag(l.by)}${l.at ? ` · ${l.at}` : ""}</div></div>`;
@@ -569,7 +572,7 @@ function vHeute(){
     ${m?.cook ? av(m.cook) : ""}<span style="color:var(--mute)">${I.right}</span></div></div>`;
   const cnt = { a:0, b:0 }, mon = monday(d), end = key(addDays(mon,6)), monK = key(mon);
   for (let i=0;i<7;i++) Object.values(S.checks?.[key(addDays(mon,i))]||{}).forEach(c => { if (c.by in cnt) cnt[c.by]++; });
-  for (let i=0;i<7;i++) Object.values(S.extra?.[key(addDays(mon,i))]||{}).forEach(c => { if (c.by in cnt) cnt[c.by]++; });
+  for (let i=0;i<7;i++) Object.values(S.extra?.[key(addDays(mon,i))]||{}).forEach(c => [...(c.by||"")].forEach(w => { if (w in cnt) cnt[w]++; }));
   HH.forEach(t => Object.values(S.hh?.[t.id]?.log||{}).forEach(l => { if (l.date >= monK && l.date <= end && l.by in cnt) cnt[l.by]++; }));
   for (let i=0;i<7;i++){ const m = S.meals?.[monK]?.days?.[i]; if (m?.dish && m.cook && key(addDays(mon,i)) <= today()) [...m.cook].forEach(w => { if (w in cnt) cnt[w]++; }); }   // Kochen zählt für den eingetragenen Koch
   const tot = Math.max(1, cnt.a + cnt.b);
@@ -1114,6 +1117,7 @@ document.addEventListener("click", e => {
   else if (a === "theme") LS.set("hp_theme", d.t);
   else if (a === "day") dayOff = +d.n === 0 ? 0 : dayOff + +d.n;
   else if (a === "week") weekOff = +d.n === 0 ? 0 : weekOff + +d.n;
+  else if (a === "extraWho"){ const c = extraWho(), o = me() === "a" ? ["a","b","ab"] : ["b","a","ab"]; extraBy = o[(o.indexOf(c) + 1) % 3]; }
   else if (a === "extraDel") put(`extra/${d.d}/${d.id}`, null);
   else if (a === "extraQuick"){ addExtra(d.d, d.t); render(); const ts = document.querySelectorAll(".tile[data-act=extraDel]"); return celebrate(e.clientX, e.clientY, ts[ts.length-1]); }
   else if (a === "daily") put(`checks/${d.d}/${d.id}`, S.checks?.[d.d]?.[d.id] ? null : { by: me(), at: nowT(), ts: Date.now() });
