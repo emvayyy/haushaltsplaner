@@ -203,7 +203,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261224113640";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261224113957";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -567,9 +567,9 @@ function extraRecent(dk){   // zuletzt genutzte Aufgaben als Schnellauswahl
 function extraForm(dk){
   const rec = extraRecent(dk);
   return `<div class="card pad xform">${rec.length ? `<div class="chips" style="margin-bottom:8px">${rec.map(x => `<button class="chip" data-act="extraQuick" data-d="${dk}" data-t="${esc(x.t)}">${I.plus}${esc(x.t)}</button>`).join("")}</div>` : ""}
-    <form class="flex" data-form="extra" data-d="${dk}"><input name="t" placeholder="Weitere Aufgabe erledigt" autocomplete="off" enterkeyhint="done" aria-label="Weitere erledigte Aufgabe">${av(extraWho(), `type="button" data-act="extraWho"`)}<button class="btn" aria-label="Eintragen">${I.check}</button></form></div>`;
+    <form class="flex" data-form="extra" data-d="${dk}"><input name="t" value="${esc(extraDraft)}" placeholder="Weitere Aufgabe erledigt" autocomplete="off" enterkeyhint="done" aria-label="Weitere erledigte Aufgabe">${av(extraWho(), `type="button" data-act="extraWho"`)}<button class="btn" aria-label="Eintragen">${I.check}</button></form></div>`;
 }
-let extraBy = null;   // wer die Aufgabe gemacht hat (Kreis tippen: ich, andere Person, beide)
+let extraBy = null, extraDraft = "";   // Entwurf bleibt erhalten, wenn zwischendurch neu gezeichnet wird   // wer die Aufgabe gemacht hat (Kreis tippen: ich, andere Person, beide)
 const extraWho = () => extraBy || me();
 const addExtra = (dk, t) => put(`extra/${dk}/${uid()}`, { t, by: extraWho(), at: nowT(), ts: Date.now() });
 function hhDoneTile(t, l){
@@ -1201,7 +1201,7 @@ document.addEventListener("click", e => {
 document.addEventListener("focusin", e => { if (e.target.matches("input:not([readonly]),textarea")) editing = true; });
 document.addEventListener("focusout", e => { if (e.target.matches("input,textarea")){ editing = false; if (pending){ pending = false; setTimeout(render, 400); } } });
 document.addEventListener("toggle", e => { const k = e.target.dataset?.k; if (k) e.target.open ? openDetails.add(k) : openDetails.delete(k); }, true);
-document.addEventListener("input", e => { if (e.target.matches("textarea.dish")) fit(e.target); });
+document.addEventListener("input", e => { if (e.target.matches('[data-form="extra"] input')) extraDraft = e.target.value; if (e.target.matches("textarea.dish")) fit(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("textarea.dish")){ e.preventDefault(); e.target.blur(); }
   if (e.key === "Enter" && e.target.matches(".ideaadd")){ e.preventDefault(); if (!addIdea(e.target)) e.target.blur(); }
@@ -1255,7 +1255,7 @@ document.addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.dataset.form === "extra"){
     const v = e.target.t.value.trim(); if (!v) return;
-    const r = e.target.querySelector("button").getBoundingClientRect(); addExtra(e.target.dataset.d, v); e.target.t.value = "";
+    const r = e.target.querySelector("button").getBoundingClientRect(); addExtra(e.target.dataset.d, v); e.target.t.value = ""; extraDraft = "";
     editing = false; pending = false; render(); const ts = document.querySelectorAll(".tile[data-act=extraDel]"); celebrate(r.left + r.width/2, r.top + r.height/2, ts[ts.length-1]); return;
   }
   if (e.target.dataset.form === "exp"){
