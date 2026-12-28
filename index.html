@@ -205,7 +205,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261227202130";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261228074330";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -364,6 +364,7 @@ function hhState(t){
     else due = t.first || (t.anchor != null ? key(addDays(monday(new Date()), (t.anchor+6)%7)) : key(addDays(new Date(), t.startIn||0)));
   }
   if (!owner) owner = t.start === "bad" ? badStartOwner() : t.start;
+  if (t.fixed && !st.next?.manual) owner = t.start;   // feste Zuständigkeit: nur ein bewusster Tausch per Kreis zählt
   const log = Object.entries(st.log||{}).map(([id, l]) => ({ id, ...l })).sort((x,y) => (y.date+(y.at||"")).localeCompare(x.date+(x.at||"")));
   const last = log[0] || (S.bad?.[t.id]?.last ? { ...S.bad[t.id].last, legacy: true } : null);
   const days = diff(due, today());
@@ -1120,7 +1121,7 @@ function hhDone(id){
   const t = HH.find(x => x.id === id), s = hhState(t), lid = uid();
   if (s.done) return;
   put(`hh/${id}/log/${lid}`, { date: today(), at: nowT(), ts: Date.now(), by: me(), owner: s.owner, prev: { due: s.due, owner: s.owner } });
-  put(`hh/${id}/next`, t.once ? { due: s.due, owner: s.owner, done: true } : { due: nextDue(today(), t), owner: t.fixed ? s.owner : flip(s.owner) });
+  put(`hh/${id}/next`, t.once ? { due: s.due, owner: s.owner, done: true } : { due: nextDue(today(), t), owner: t.fixed ? t.start : flip(s.owner) });
 }
 function hhUndo(id, lid){
   const t = HH.find(x => x.id === id), s = hhState(t), l = S.hh?.[id]?.log?.[lid]; if (!l) return;
@@ -1158,7 +1159,7 @@ document.addEventListener("click", e => {
   else if (a === "filtAdd") filtSet(filtCount() + FILT_PACK);
   else if (a === "filtOrder") filtSet(filtCount(), { ordered: today() });
   else if (a === "pillAdd") put("pills", { count: pillCount() + PILL_PACK, asOf: nowStamp(), ts: Date.now() });
-  else if (a === "hhOwner"){ const t = HH.find(x => x.id === d.id), s = hhState(t); put(`hh/${d.id}/next`, { due: s.due, owner: flip(s.owner) }); }
+  else if (a === "hhOwner"){ const t = HH.find(x => x.id === d.id), s = hhState(t), o = flip(s.owner); put(`hh/${d.id}/next`, { due: s.due, owner: o, ...(t.fixed && o !== t.start ? { manual: true } : {}) }); }
   else if (a === "hhOpen"){ const k = "hh-" + d.id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); }
   else if (a === "hhBy"){ const l = S.hh?.[d.id]?.log?.[d.l]; if (l) put(`hh/${d.id}/log/${d.l}/by`, flip(l.by)); }
   else if (a === "hhUndo") hhUndo(d.id, d.l);
