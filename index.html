@@ -209,7 +209,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261229205920";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261229210118";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -1138,6 +1138,7 @@ function genRecurring(){
   Object.entries(S.recur||{}).forEach(([rid, r]) => { if (!r || !REP_M[r.every]) return;
     recDates(r, today()).forEach(dt => { const id = `r_${rid}_${dt}`; if (!S.money?.[id] && !r.skip?.[dt]) put(`money/${id}`, { t: r.t, amount: r.amount, by: r.by, for: r.for, date: dt, ts: String(Date.now()), rec: rid }); }); });
 }
+let settleOpen = false, settleDraft = null;   // Überweisung: Betrag frei, vorbelegt mit dem offenen Betrag
 function vGeld(){
   setHead("Geld", "Gemeinsame Ausgaben");
   expDraft ||= { by: me(), for: "both" };
@@ -1145,7 +1146,9 @@ function vGeld(){
   let h = `<div class="card pad"><div class="hero">${absb ? av(debtor) : ""}<div class="grow">
     <div class="big">${absb ? `${esc(nm(debtor))} schuldet ${creditor === me() ? "dir" : esc(nm(creditor))} ${eur(absb)}` : "Ihr seid quitt"}</div>
     <div class="s">${absb ? "Stand über alle Ausgaben" : "Keine offenen Beträge"}</div></div>
-    ${absb ? `<button class="btn soft sm" data-act="settle" data-by="${debtor}" data-amt="${absb}">Ausgleichen</button>` : ""}</div></div>`;
+    ${absb ? `<button class="btn soft sm" data-act="settleOpen">Überweisung</button>` : ""}</div>
+    ${absb && settleOpen ? `<form class="flex open-in" data-form="settle" data-by="${debtor}" style="margin-top:12px"><span class="s grow">${esc(nm(debtor))} hat an ${esc(nm(creditor))} überwiesen</span>
+      <input name="amt" inputmode="decimal" value="${esc(settleDraft ?? (absb/100).toFixed(2).replace(".", ","))}" style="flex:0 0 104px;text-align:right" aria-label="Überwiesener Betrag"><button class="btn sm">Eintragen</button></form>` : ""}</div>`;
   h += `<div class="sec">Neue Ausgabe</div><form class="card pad" data-form="exp">
     <div class="flex"><input name="t" value="${esc(expDraft.t||"")}" placeholder="Wofür?" autocomplete="off" aria-label="Wofür"><input name="amt" value="${esc(expDraft.amt||"")}" inputmode="decimal" placeholder="0,00 €" autocomplete="off" style="flex:0 0 104px;text-align:right" aria-label="Betrag"></div>
     <div class="flex picks" style="margin-top:12px"><span class="s">Bezahlt</span>${["a","b"].map(w => `<button type="button" class="av ${w} ${expDraft.by===w?"":"off"}" data-act="expBy" data-w="${w}" aria-label="Bezahlt von ${esc(nm(w))}">${esc(ini(w))}</button>`).join("")}
@@ -1161,8 +1164,8 @@ function vGeld(){
     const m = x.date.slice(0,7);
     if (m !== lastM){ if (lastM) h += `</div>`; const d = parse(x.date); h += `<div class="sec">${MON[d.getMonth()]} ${d.getFullYear()}</div><div class="card">`; lastM = m; }
     const share = x.for === "both" ? x.amount / 2 : (x.for !== x.by ? x.amount : 0);
-    const sub = x.settle ? `${esc(nm(x.by))} hat an ${esc(nm(flip(x.by)))} gezahlt` : `${esc(nm(x.by))} hat bezahlt · ${x.for === "both" ? "50/50" : "nur " + esc(nm(x.for))}`;
-    h += `<div class="row tap" data-act="expOpen" data-id="${x.id}">${av(x.by)}<div class="grow"><div class="t">${x.settle ? "Ausgleich" : esc(x.t)}</div><div class="s">${short(x.date)} · ${sub}</div></div>
+    const sub = x.settle ? `${esc(nm(x.by))} hat an ${esc(nm(flip(x.by)))} überwiesen` : `${esc(nm(x.by))} hat bezahlt · ${x.for === "both" ? "50/50" : "nur " + esc(nm(x.for))}`;
+    h += `<div class="row tap" data-act="expOpen" data-id="${x.id}">${av(x.by)}<div class="grow"><div class="t">${x.settle ? "Überweisung" : esc(x.t)}</div><div class="s">${short(x.date)} · ${sub}</div></div>
       <div style="text-align:right"><div class="t">${eur(x.amount)}</div>${share && !x.settle ? `<div class="s">Anteil ${esc(nm(flip(x.by)))}: ${eur(share)}</div>` : ""}</div></div>`;
     if (openExp === x.id) h += `<div class="flex" style="padding:0 0 12px 40px"><button class="btn soft sm" data-act="expDel" data-id="${x.id}">Eintrag löschen</button></div>`;
   });
@@ -1247,6 +1250,7 @@ document.addEventListener("click", e => {
   else if (a === "expOpen") openExp = openExp === d.id ? null : d.id;
   else if (a === "expDel"){ const x = S.money?.[d.id]; if (x?.rec) put(`recur/${x.rec}/skip/${x.date}`, true); put(`money/${d.id}`, null); openExp = null; }
   else if (a === "recDel") put(`recur/${d.id}`, null);
+  else if (a === "settleOpen"){ settleOpen = !settleOpen; settleDraft = null; }
   else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
   else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : c === "b" ? "ab" : null); }
   else if (a === "ideaDel") put(`ideas/${d.id}`, null);
@@ -1275,7 +1279,7 @@ document.addEventListener("click", e => {
 document.addEventListener("focusin", e => { if (e.target.matches("input:not([readonly]),textarea")) editing = true; });
 document.addEventListener("focusout", e => { if (e.target.matches("input,textarea")){ editing = false; if (pending){ pending = false; setTimeout(render, 400); } } });
 document.addEventListener("toggle", e => { const k = e.target.dataset?.k; if (k) e.target.open ? openDetails.add(k) : openDetails.delete(k); }, true);
-document.addEventListener("input", e => { const ef = e.target.closest?.('[data-form="exp"]'); if (ef && expDraft && e.target.name) expDraft[e.target.name] = e.target.value; if (e.target.matches('[data-form="extra"] input')) extraDraft = e.target.value; if (e.target.dataset?.every) commitEvery(e.target, false); if (e.target.matches("textarea.dish")) fit(e.target); });
+document.addEventListener("input", e => { if (e.target.closest?.('[data-form="settle"]')) settleDraft = e.target.value; const ef = e.target.closest?.('[data-form="exp"]'); if (ef && expDraft && e.target.name) expDraft[e.target.name] = e.target.value; if (e.target.matches('[data-form="extra"] input')) extraDraft = e.target.value; if (e.target.dataset?.every) commitEvery(e.target, false); if (e.target.matches("textarea.dish")) fit(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("textarea.dish")){ e.preventDefault(); e.target.blur(); }
   if (e.key === "Enter" && e.target.matches(".ideaadd")){ e.preventDefault(); if (!addIdea(e.target)) e.target.blur(); }
@@ -1339,6 +1343,12 @@ document.addEventListener("submit", e => {
     else put(`money/${uid()}`, { ...x, date: today(), ts: String(Date.now()) });
     expDraft.t = expDraft.amt = expDraft.rep = "";
     editing = false; pending = false; return render();
+  }
+  if (e.target.dataset.form === "settle"){
+    const f = e.target, amt = Math.round(parseFloat(f.amt.value.replace(/[^0-9,.-]/g, "").replace(",", ".")) * 100);
+    if (!(amt > 0)){ f.amt.style.borderColor = "var(--warn)"; return; }
+    put(`money/${uid()}`, { settle: true, t: "Überweisung", amount: amt, by: f.dataset.by, for: flip(f.dataset.by), date: today(), ts: String(Date.now()) });
+    settleOpen = false; settleDraft = null; editing = false; pending = false; toast(`Überweisung über ${eur(amt)} eingetragen`); return render();
   }
   if (e.target.dataset.form === "dish"){ const v = e.target.d.value.trim(); if (v) put(`dishes/${normKey(v)}`, { name: v }); editing = false; pending = false; return render(); }
   if (e.target.dataset.form === "code"){ const c = e.target.c.value.trim().split("#").pop(); if (CODE_RE.test(c)){ saveCode(c); location.replace(location.pathname + "#" + c); location.reload(); } else e.target.c.style.borderColor = "var(--warn)"; return; }
