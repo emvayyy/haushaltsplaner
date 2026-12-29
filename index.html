@@ -182,6 +182,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 .chart svg{width:100%;height:auto;display:block;overflow:visible;stroke:none;stroke-width:0}.chart text,.chart rect{stroke:none}.chart .cg{stroke:var(--line);stroke-width:1}.chart .cl{fill:var(--mute);font-size:10px}
 .chart .cln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.chart .cd2{stroke:var(--card);stroke-width:2}.chart .cx{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 3;opacity:.6}
 .chart .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.chart rect[data-act]{cursor:pointer}
+.every input{width:58px;flex:none;text-align:center;padding:8px 6px}.every select{width:auto;flex:none;padding:8px 10px}
 .xform .av{width:34px;height:34px;font-size:14px}.xform .av.ab{font-size:12px}
 .xform .chip svg{width:14px;height:14px;margin-right:-2px}
 @media (prefers-reduced-motion: reduce){.tile.pop,.tile.pop .chk,.row.leaving{animation:none}}
@@ -208,7 +209,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261228175742";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261229204726";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -353,9 +354,12 @@ function kloOwner(dk){ const o = S.kloOwner?.[dk]; if (o) return o; const c = cf
 const badStartOwner = () => (isoWeek(new Date()) % 2 === 0) ? "a" : "b";
 
 /* Haushaltsaufgaben: nächste Fälligkeit + Zuständigkeit */
+/* Intervalle lassen sich in der App ändern: hh/<id>/every = [Anzahl, "w"|"m"] überschreibt den Standard */
+function applyEvery(){ HH.forEach(t => { t.every0 ||= t.every; const o = S.hh?.[t.id]?.every; t.every = Array.isArray(o) && o[0] > 0 && (o[1] === "w" || o[1] === "m") ? [+o[0], o[1]] : t.every0; }); }
 function nextDue(fromKey, t){
   const from = parse(fromKey), [n, u] = t.every;
-  if (t.anchor != null) return key(addDays(monday(from), 7*n + (t.anchor+6)%7));
+  if (t.anchor != null && u === "w") return key(addDays(monday(from), 7*n + (t.anchor+6)%7));
+  if (t.anchor != null) return key(addDays(monday(addMonths(from, n)), (t.anchor+6)%7));
   return key(u === "m" ? addMonths(from, n) : addDays(from, 7*n));
 }
 function hhState(t){
@@ -406,6 +410,7 @@ function celebrate(x, y, el){
 }
 function render(){
   if (editing || drag){ pending = true; return; }
+  applyEvery();
   applyTheme();
   const nav = $("nav");
   if (!HOUSEHOLD) return renderCode();
@@ -725,7 +730,7 @@ function vHaushalt(){
           ${scale(t, s)}</div>
         ${av(s.owner, `data-act="hhOwner" data-id="${t.id}"`)}</div>`;
       if (open){
-        h += `<div style="padding:0 0 12px 40px" data-open="hh-${t.id}"><div class="s" style="margin-bottom:8px">${everyTxt(t)}</div><div class="flex" style="margin-bottom:10px"><span class="s grow">Nächstes Mal fällig am</span><input type="date" value="${s.due}" data-hhdue="${t.id}" style="width:auto" aria-label="Fälligkeitsdatum"></div><div class="s" style="margin-bottom:4px">Verlauf (tippe auf einen Namen, um ihn zu ändern)</div>`;
+        h += `<div style="padding:0 0 12px 40px" data-open="hh-${t.id}">${t.once ? `<div class="s" style="margin-bottom:8px">${everyTxt(t)}</div>` : `<div class="flex every" style="margin-bottom:10px"><span class="s grow">Wiederholen alle</span><input type="number" inputmode="numeric" min="1" max="24" value="${t.every[0]}" data-every="${t.id}" aria-label="Anzahl"><select data-everyu="${t.id}" aria-label="Einheit"><option value="w" ${t.every[1]==="w"?"selected":""}>${t.every[0]===1?"Woche":"Wochen"}</option><option value="m" ${t.every[1]==="m"?"selected":""}>${t.every[0]===1?"Monat":"Monate"}</option></select></div>`}<div class="flex" style="margin-bottom:10px"><span class="s grow">Nächstes Mal fällig am</span><input type="date" value="${s.due}" data-hhdue="${t.id}" style="width:auto" aria-label="Fälligkeitsdatum"></div><div class="s" style="margin-bottom:4px">Verlauf (tippe auf einen Namen, um ihn zu ändern)</div>`;
         h += s.log.length ? s.log.slice(0,6).map(l => `<div class="flex" style="padding:4px 0"><span class="grow s">${fmtDate(l.date)}${l.at?`, ${l.at}`:""}</span>
             ${av(l.by, `data-act="hhBy" data-id="${t.id}" data-l="${l.id}"`)}<button class="x" data-act="hhUndo" data-id="${t.id}" data-l="${l.id}" aria-label="Eintrag löschen">${I.x}</button></div>`).join("")
           : `<div class="s">Noch nichts eingetragen.</div>`;
@@ -945,6 +950,7 @@ function watchData(){
 }
 function syncWatch(){
   if (!store || !loaded) return;
+  applyEvery(); genRecurring();
   try { const w = watchData(); if (stableJSON(w) !== stableJSON(S.watch)) put("watch", w); } catch (e) {}
 }
 function linkLegacy(){   // Einträge aus der Zeit vor der Verknüpfung zuordnen oder entfernen
@@ -1014,25 +1020,39 @@ document.addEventListener("pointerdown", e => {
   const h = e.target.closest(".handle"); if (!h) return;
   e.preventDefault();
   const row = h.closest(".srow"), list = row.parentElement;
-  list.classList.add("dragging"); row.classList.add("lift");
-  drag = { row, list, id: row.dataset.id, y0: e.clientY, moved: false };
+  drag = { row, list, id: row.dataset.id, y0: e.clientY, y: e.clientY, moved: false };   // Klassen erst beim echten Ziehen, sonst springt die Liste
   try { h.setPointerCapture(e.pointerId); } catch {}
 });
 document.addEventListener("pointermove", e => {
   if (!drag) return; e.preventDefault();
-  const y = e.clientY, { row, list } = drag;
-  if (!drag.moved && Math.abs(y - drag.y0) < 6) return; drag.moved = true;
-  const sibs = [...list.children].filter(x => x !== row);
-  let before = sibs.find(x => { const r = x.getBoundingClientRect(); return r.top + r.height/2 > y; }) || null;
-  if (before === list.firstElementChild || (before && before === sibs[0])) before = sibs[1] || null;   // nie vor die erste Überschrift
-  if (row.nextElementSibling !== before) list.insertBefore(row, before);
-  if (y < 90) window.scrollBy(0, -10); else if (y > innerHeight - 140) window.scrollBy(0, 10);
+  drag.y = e.clientY;
+  if (!drag.moved){
+    if (Math.abs(drag.y - drag.y0) < 8) return;
+    drag.moved = true; openDetails.delete("sh-" + drag.id); drag.row.querySelectorAll(".aisles").forEach(a => a.remove());
+    const before = drag.row.getBoundingClientRect().top;
+    drag.list.classList.add("dragging"); drag.row.classList.add("lift");
+    window.scrollBy(0, drag.row.getBoundingClientRect().top - before);   // leere Bereiche erscheinen: Zeile bleibt unter dem Finger
+    dragScroll();
+  }
+  dragPlace();
 }, { passive: false });
+function dragPlace(){
+  if (!drag?.moved) return;
+  const { row, list, y } = drag, sibs = [...list.children].filter(x => x !== row);
+  let before = sibs.find(x => { const r = x.getBoundingClientRect(); return r.top + r.height/2 > y; }) || null;
+  if (before && before === sibs[0]) before = sibs[1] || null;   // nie vor die erste Überschrift
+  if (row.nextElementSibling !== before) list.insertBefore(row, before);
+}
+function dragScroll(){   // am Rand weiterscrollen, solange der Finger dort steht
+  if (!drag?.moved) return;
+  const y = drag.y, v = y < 110 ? -Math.ceil((110 - y) / 8) : y > innerHeight - 150 ? Math.ceil((y - innerHeight + 150) / 8) : 0;
+  if (v){ window.scrollBy(0, v); dragPlace(); }
+  requestAnimationFrame(dragScroll);
+}
 function endDrag(){
   if (!drag) return;
   const { row, list, id, moved } = drag; drag = null;
   if (!moved){   // kurz getippt: Auswahl für Laden und Bereich öffnen
-    list.classList.remove("dragging"); row.classList.remove("lift");
     const k = "sh-" + id; openDetails.has(k) ? openDetails.delete(k) : openDetails.add(k); pending = false; return render();
   }
   let p = row.previousElementSibling; while (p && !p.classList.contains("sh")) p = p.previousElementSibling;
@@ -1100,6 +1120,14 @@ function balance(){   // > 0: b schuldet a
   });
   return Math.round(bal);
 }
+/* ----- Regelmäßige Zahlungen: legen ihre Einträge zum Fälligkeitstag selbst an (feste IDs, damit zwei Handys nichts doppeln) ----- */
+const REP = { m: "monatlich", q: "quartalsweise", y: "jährlich" }, REP_M = { m: 1, q: 3, y: 12 };
+const recDates = (r, until) => { const out = [], s = parse(r.start); for (let k = 0; k < 600; k++){ const d = key(addMonths(s, k * REP_M[r.every])); if (d > until) break; out.push(d); } return out; };
+const recNext = r => { const s = parse(r.start); for (let k = 0; k < 600; k++){ const d = key(addMonths(s, k * REP_M[r.every])); if (d > today()) return d; } return r.start; };
+function genRecurring(){
+  Object.entries(S.recur||{}).forEach(([rid, r]) => { if (!r || !REP_M[r.every]) return;
+    recDates(r, today()).forEach(dt => { const id = `r_${rid}_${dt}`; if (!S.money?.[id] && !r.skip?.[dt]) put(`money/${id}`, { t: r.t, amount: r.amount, by: r.by, for: r.for, date: dt, ts: String(Date.now()), rec: rid }); }); });
+}
 function vGeld(){
   setHead("Geld", "Gemeinsame Ausgaben");
   expDraft ||= { by: me(), for: "both" };
@@ -1114,7 +1142,9 @@ function vGeld(){
       <span class="s" style="margin-left:auto">Für</span>
       <button type="button" class="pair ${expDraft.for==="both"?"":"off"}" data-act="expFor" data-f="both" aria-label="Für beide, 50/50"><span class="av a">${esc(ini("a"))}</span><span class="av b">${esc(ini("b"))}</span></button>
       ${["a","b"].map(w => `<button type="button" class="av ${w} ${expDraft.for===w?"":"off"}" data-act="expFor" data-f="${w}" aria-label="Nur für ${esc(nm(w))}">${esc(ini(w))}</button>`).join("")}</div>
-    <button class="btn full" style="margin-top:12px">Speichern</button></form>`;
+    <div class="flex" style="margin-top:12px"><select name="rep" style="width:auto;flex:none" aria-label="Wiederholen"><option value="">Einmalig</option>${Object.entries(REP).map(([k,l]) => `<option value="${k}">${l}</option>`).join("")}</select><button class="btn grow">Speichern</button></div></form>`;
+  const recs = Object.entries(S.recur||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
+  if (recs.length) h += `<div class="sec">Regelmäßig</div><div class="card">${recs.map(([id, r]) => `<div class="row">${av(r.by)}<div class="grow"><div class="t">${esc(r.t)}</div><div class="s">${REP[r.every]} · nächste am ${short(recNext(r))} · ${r.for === "both" ? "50/50" : "nur " + esc(nm(r.for))}</div></div><div class="t">${eur(r.amount)}</div><button class="x" data-act="recDel" data-id="${id}" aria-label="${esc(r.t)} beenden">${I.x}</button></div>`).join("")}</div>`;
   const list = Object.entries(S.money||{}).map(([id, x]) => ({ id, ...x })).sort((x,y) => (y.date+y.ts).localeCompare(x.date+x.ts));
   let lastM = "";
   list.slice(0, 60).forEach(x => {
@@ -1205,7 +1235,8 @@ document.addEventListener("click", e => {
   else if (a === "expBy") expDraft.by = d.w;
   else if (a === "expFor") expDraft.for = d.f;
   else if (a === "expOpen") openExp = openExp === d.id ? null : d.id;
-  else if (a === "expDel"){ put(`money/${d.id}`, null); openExp = null; }
+  else if (a === "expDel"){ const x = S.money?.[d.id]; if (x?.rec) put(`recur/${x.rec}/skip/${x.date}`, true); put(`money/${d.id}`, null); openExp = null; }
+  else if (a === "recDel") put(`recur/${d.id}`, null);
   else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
   else if (a === "cookCycle"){ const c = S.meals?.[d.wk]?.days?.[d.i]?.cook; put(`meals/${d.wk}/days/${d.i}/cook`, !c ? "a" : c === "a" ? "b" : c === "b" ? "ab" : null); }
   else if (a === "ideaDel") put(`ideas/${d.id}`, null);
@@ -1267,6 +1298,13 @@ function addIngr(inp){
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
   if (e.target.matches(".ideaadd")){ addIdea(e.target); return; }
+  if (e.target.dataset.every || e.target.dataset.everyu){   // Intervall geändert: nächste Fälligkeit ab dem letzten Mal neu berechnen
+    const id = e.target.dataset.every || e.target.dataset.everyu, t = HH.find(x => x.id === id), box = e.target.closest(".every");
+    const n = Math.max(1, Math.min(24, parseInt(box.querySelector("[data-every]").value, 10) || 1)), u = box.querySelector("[data-everyu]").value;
+    put(`hh/${id}/every`, [n, u]); applyEvery();
+    const s = hhState(t); if (s.last?.date) put(`hh/${id}/next`, { ...(S.hh?.[id]?.next||{}), due: nextDue(s.last.date, t), owner: s.owner });
+    editing = false; toast(`${t.t}: alle ${n} ${u === "w" ? (n===1?"Woche":"Wochen") : (n===1?"Monat":"Monate")}`); return render();
+  }
   if (e.target.dataset.move !== undefined){   // Datum aus dem Kalender: Woche und Wochentag bestimmen
     const [w1, i1] = e.target.dataset.move.split("|"), v = e.target.value; if (!v) return;
     const t = parse(v), w2 = key(monday(t)), i2 = String((t.getDay()+6)%7);
@@ -1291,7 +1329,9 @@ document.addEventListener("submit", e => {
   if (e.target.dataset.form === "exp"){
     const f = e.target, amt = Math.round(parseFloat(f.amt.value.replace(/[^0-9,.-]/g, "").replace(",", ".")) * 100);
     if (!(amt > 0)){ f.amt.style.borderColor = "var(--warn)"; return; }
-    put(`money/${uid()}`, { t: f.t.value.trim() || "Ausgabe", amount: amt, by: expDraft.by, for: expDraft.for, date: today(), ts: String(Date.now()) });
+    const rep = f.rep.value, x = { t: f.t.value.trim() || "Ausgabe", amount: amt, by: expDraft.by, for: expDraft.for };
+    if (rep){ put(`recur/${uid()}`, { ...x, every: rep, start: today(), ts: Date.now() }); genRecurring(); toast(`Regelmäßig: ${REP[rep]}`); }
+    else put(`money/${uid()}`, { ...x, date: today(), ts: String(Date.now()) });
     editing = false; pending = false; return render();
   }
   if (e.target.dataset.form === "dish"){ const v = e.target.d.value.trim(); if (v) put(`dishes/${normKey(v)}`, { name: v }); editing = false; pending = false; return render(); }
