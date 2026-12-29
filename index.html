@@ -209,7 +209,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261229204726";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261229205601";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -355,6 +355,16 @@ const badStartOwner = () => (isoWeek(new Date()) % 2 === 0) ? "a" : "b";
 
 /* Haushaltsaufgaben: nächste Fälligkeit + Zuständigkeit */
 /* Intervalle lassen sich in der App ändern: hh/<id>/every = [Anzahl, "w"|"m"] überschreibt den Standard */
+/* Intervall speichern, schon beim Tippen (damit nichts verloren geht, wenn danach etwas anderes angetippt wird) */
+function commitEvery(el, final){
+  const id = el.dataset.every || el.dataset.everyu, t = HH.find(x => x.id === id), box = el.closest(".every"); if (!t || !box) return;
+  const raw = parseInt(box.querySelector("[data-every]").value, 10); if (!final && !(raw >= 1)) return;
+  const n = Math.max(1, Math.min(24, raw || 1)), u = box.querySelector("[data-everyu]").value, cur = S.hh?.[id]?.every || t.every0 || t.every;
+  if (cur[0] === n && cur[1] === u) return;
+  put(`hh/${id}/every`, [n, u]); applyEvery();
+  const s = hhState(t); if (s.last?.date) put(`hh/${id}/next`, { ...(S.hh?.[id]?.next||{}), due: nextDue(s.last.date, t), owner: s.owner });
+  if (final) toast(`${t.t}: alle ${n} ${u === "w" ? (n===1?"Woche":"Wochen") : (n===1?"Monat":"Monate")}`);
+}
 function applyEvery(){ HH.forEach(t => { t.every0 ||= t.every; const o = S.hh?.[t.id]?.every; t.every = Array.isArray(o) && o[0] > 0 && (o[1] === "w" || o[1] === "m") ? [+o[0], o[1]] : t.every0; }); }
 function nextDue(fromKey, t){
   const from = parse(fromKey), [n, u] = t.every;
@@ -1265,7 +1275,7 @@ document.addEventListener("click", e => {
 document.addEventListener("focusin", e => { if (e.target.matches("input:not([readonly]),textarea")) editing = true; });
 document.addEventListener("focusout", e => { if (e.target.matches("input,textarea")){ editing = false; if (pending){ pending = false; setTimeout(render, 400); } } });
 document.addEventListener("toggle", e => { const k = e.target.dataset?.k; if (k) e.target.open ? openDetails.add(k) : openDetails.delete(k); }, true);
-document.addEventListener("input", e => { if (e.target.matches('[data-form="extra"] input')) extraDraft = e.target.value; if (e.target.matches("textarea.dish")) fit(e.target); });
+document.addEventListener("input", e => { if (e.target.matches('[data-form="extra"] input')) extraDraft = e.target.value; if (e.target.dataset?.every) commitEvery(e.target, false); if (e.target.matches("textarea.dish")) fit(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("textarea.dish")){ e.preventDefault(); e.target.blur(); }
   if (e.key === "Enter" && e.target.matches(".ideaadd")){ e.preventDefault(); if (!addIdea(e.target)) e.target.blur(); }
@@ -1298,13 +1308,7 @@ function addIngr(inp){
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
   if (e.target.matches(".ideaadd")){ addIdea(e.target); return; }
-  if (e.target.dataset.every || e.target.dataset.everyu){   // Intervall geändert: nächste Fälligkeit ab dem letzten Mal neu berechnen
-    const id = e.target.dataset.every || e.target.dataset.everyu, t = HH.find(x => x.id === id), box = e.target.closest(".every");
-    const n = Math.max(1, Math.min(24, parseInt(box.querySelector("[data-every]").value, 10) || 1)), u = box.querySelector("[data-everyu]").value;
-    put(`hh/${id}/every`, [n, u]); applyEvery();
-    const s = hhState(t); if (s.last?.date) put(`hh/${id}/next`, { ...(S.hh?.[id]?.next||{}), due: nextDue(s.last.date, t), owner: s.owner });
-    editing = false; toast(`${t.t}: alle ${n} ${u === "w" ? (n===1?"Woche":"Wochen") : (n===1?"Monat":"Monate")}`); return render();
-  }
+  if (e.target.dataset.every || e.target.dataset.everyu){ commitEvery(e.target, true); editing = false; return render(); }
   if (e.target.dataset.move !== undefined){   // Datum aus dem Kalender: Woche und Wochentag bestimmen
     const [w1, i1] = e.target.dataset.move.split("|"), v = e.target.value; if (!v) return;
     const t = parse(v), w2 = key(monday(t)), i2 = String((t.getDay()+6)%7);
