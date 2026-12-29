@@ -209,7 +209,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261229205601";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261229205920";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -1147,12 +1147,12 @@ function vGeld(){
     <div class="s">${absb ? "Stand über alle Ausgaben" : "Keine offenen Beträge"}</div></div>
     ${absb ? `<button class="btn soft sm" data-act="settle" data-by="${debtor}" data-amt="${absb}">Ausgleichen</button>` : ""}</div></div>`;
   h += `<div class="sec">Neue Ausgabe</div><form class="card pad" data-form="exp">
-    <div class="flex"><input name="t" placeholder="Wofür?" autocomplete="off" aria-label="Wofür"><input name="amt" inputmode="decimal" placeholder="0,00 €" autocomplete="off" style="flex:0 0 104px;text-align:right" aria-label="Betrag"></div>
+    <div class="flex"><input name="t" value="${esc(expDraft.t||"")}" placeholder="Wofür?" autocomplete="off" aria-label="Wofür"><input name="amt" value="${esc(expDraft.amt||"")}" inputmode="decimal" placeholder="0,00 €" autocomplete="off" style="flex:0 0 104px;text-align:right" aria-label="Betrag"></div>
     <div class="flex picks" style="margin-top:12px"><span class="s">Bezahlt</span>${["a","b"].map(w => `<button type="button" class="av ${w} ${expDraft.by===w?"":"off"}" data-act="expBy" data-w="${w}" aria-label="Bezahlt von ${esc(nm(w))}">${esc(ini(w))}</button>`).join("")}
       <span class="s" style="margin-left:auto">Für</span>
       <button type="button" class="pair ${expDraft.for==="both"?"":"off"}" data-act="expFor" data-f="both" aria-label="Für beide, 50/50"><span class="av a">${esc(ini("a"))}</span><span class="av b">${esc(ini("b"))}</span></button>
       ${["a","b"].map(w => `<button type="button" class="av ${w} ${expDraft.for===w?"":"off"}" data-act="expFor" data-f="${w}" aria-label="Nur für ${esc(nm(w))}">${esc(ini(w))}</button>`).join("")}</div>
-    <div class="flex" style="margin-top:12px"><select name="rep" style="width:auto;flex:none" aria-label="Wiederholen"><option value="">Einmalig</option>${Object.entries(REP).map(([k,l]) => `<option value="${k}">${l}</option>`).join("")}</select><button class="btn grow">Speichern</button></div></form>`;
+    <div class="flex" style="margin-top:12px"><select name="rep" style="width:auto;flex:none" aria-label="Wiederholen"><option value="">Einmalig</option>${Object.entries(REP).map(([k,l]) => `<option value="${k}" ${expDraft.rep===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn grow">Speichern</button></div></form>`;
   const recs = Object.entries(S.recur||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
   if (recs.length) h += `<div class="sec">Regelmäßig</div><div class="card">${recs.map(([id, r]) => `<div class="row">${av(r.by)}<div class="grow"><div class="t">${esc(r.t)}</div><div class="s">${REP[r.every]} · nächste am ${short(recNext(r))} · ${r.for === "both" ? "50/50" : "nur " + esc(nm(r.for))}</div></div><div class="t">${eur(r.amount)}</div><button class="x" data-act="recDel" data-id="${id}" aria-label="${esc(r.t)} beenden">${I.x}</button></div>`).join("")}</div>`;
   const list = Object.entries(S.money||{}).map(([id, x]) => ({ id, ...x })).sort((x,y) => (y.date+y.ts).localeCompare(x.date+x.ts));
@@ -1275,7 +1275,7 @@ document.addEventListener("click", e => {
 document.addEventListener("focusin", e => { if (e.target.matches("input:not([readonly]),textarea")) editing = true; });
 document.addEventListener("focusout", e => { if (e.target.matches("input,textarea")){ editing = false; if (pending){ pending = false; setTimeout(render, 400); } } });
 document.addEventListener("toggle", e => { const k = e.target.dataset?.k; if (k) e.target.open ? openDetails.add(k) : openDetails.delete(k); }, true);
-document.addEventListener("input", e => { if (e.target.matches('[data-form="extra"] input')) extraDraft = e.target.value; if (e.target.dataset?.every) commitEvery(e.target, false); if (e.target.matches("textarea.dish")) fit(e.target); });
+document.addEventListener("input", e => { const ef = e.target.closest?.('[data-form="exp"]'); if (ef && expDraft && e.target.name) expDraft[e.target.name] = e.target.value; if (e.target.matches('[data-form="extra"] input')) extraDraft = e.target.value; if (e.target.dataset?.every) commitEvery(e.target, false); if (e.target.matches("textarea.dish")) fit(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("textarea.dish")){ e.preventDefault(); e.target.blur(); }
   if (e.key === "Enter" && e.target.matches(".ideaadd")){ e.preventDefault(); if (!addIdea(e.target)) e.target.blur(); }
@@ -1308,6 +1308,7 @@ function addIngr(inp){
 document.addEventListener("change", e => {
   if (e.target.matches(".ingadd")){ addIngr(e.target); return; }
   if (e.target.matches(".ideaadd")){ addIdea(e.target); return; }
+  if (e.target.closest('[data-form="exp"]') && expDraft && e.target.name){ expDraft[e.target.name] = e.target.value; return; }
   if (e.target.dataset.every || e.target.dataset.everyu){ commitEvery(e.target, true); editing = false; return render(); }
   if (e.target.dataset.move !== undefined){   // Datum aus dem Kalender: Woche und Wochentag bestimmen
     const [w1, i1] = e.target.dataset.move.split("|"), v = e.target.value; if (!v) return;
@@ -1336,6 +1337,7 @@ document.addEventListener("submit", e => {
     const rep = f.rep.value, x = { t: f.t.value.trim() || "Ausgabe", amount: amt, by: expDraft.by, for: expDraft.for };
     if (rep){ put(`recur/${uid()}`, { ...x, every: rep, start: today(), ts: Date.now() }); genRecurring(); toast(`Regelmäßig: ${REP[rep]}`); }
     else put(`money/${uid()}`, { ...x, date: today(), ts: String(Date.now()) });
+    expDraft.t = expDraft.amt = expDraft.rep = "";
     editing = false; pending = false; return render();
   }
   if (e.target.dataset.form === "dish"){ const v = e.target.d.value.trim(); if (v) put(`dishes/${normKey(v)}`, { name: v }); editing = false; pending = false; return render(); }
