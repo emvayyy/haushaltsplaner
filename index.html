@@ -185,6 +185,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 .every input{width:58px;flex:none;text-align:center;padding:8px 6px}.every select{width:auto;flex:none;padding:8px 10px}
 .tile.exg{grid-column:1/-1}.tile.exg .flex{align-items:center}.tile.exg .chev{color:var(--mute);transition:transform .25s}.tile.exg.on .chev{transform:rotate(90deg)}
 .tile.exg .t{text-decoration:none!important}
+.chev{color:var(--mute);display:grid;transition:transform .25s}.chev.on{transform:rotate(90deg)}
 .xform .av{width:34px;height:34px;font-size:14px}.xform .av.ab{font-size:12px}
 .xform .chip svg{width:14px;height:14px;margin-right:-2px}
 @media (prefers-reduced-motion: reduce){.tile.pop,.tile.pop .chk,.row.leaving{animation:none}}
@@ -211,7 +212,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261230135823";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20261231101842";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -1166,7 +1167,8 @@ function vGeld(){
       ${["a","b"].map(w => `<button type="button" class="av ${w} ${expDraft.for===w?"":"off"}" data-act="expFor" data-f="${w}" aria-label="Nur für ${esc(nm(w))}">${esc(ini(w))}</button>`).join("")}</div>
     <div class="flex" style="margin-top:12px"><select name="rep" style="width:auto;flex:none" aria-label="Wiederholen"><option value="">Einmalig</option>${Object.entries(REP).map(([k,l]) => `<option value="${k}" ${expDraft.rep===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn grow">Speichern</button></div></form>`;
   const recs = Object.entries(S.recur||{}).sort((x,y) => (x[1].ts||0) - (y[1].ts||0));
-  if (recs.length) h += `<div class="sec">Regelmäßig</div><div class="card">${recs.map(([id, r]) => `<div class="row">${av(r.by)}<div class="grow"><div class="t">${esc(r.t)}</div><div class="s">${REP[r.every]} · nächste am ${short(recNext(r))} · ${r.for === "both" ? "50/50" : "nur " + esc(nm(r.for))}</div></div><div class="t">${eur(r.amount)}</div><button class="x" data-act="recDel" data-id="${id}" aria-label="${esc(r.t)} beenden">${I.x}</button></div>`).join("")}</div>`;
+  const recOpen = openDetails.has("recur");
+  if (recs.length) h += `<div class="sec">Regelmäßig</div><div class="card"><div class="row tap" data-act="recToggle" role="button" aria-expanded="${recOpen}"><div class="grow"><div class="t">${recs.length} ${recs.length===1?"regelmäßige Zahlung":"regelmäßige Zahlungen"}</div><div class="s">nächste am ${short(recs.map(([, r]) => recNext(r)).sort()[0])}</div></div><span class="chev ${recOpen?"on":""}">${I.right}</span></div>${!recOpen ? "" : recs.map(([id, r]) => `<div class="row">${av(r.by)}<div class="grow"><div class="t">${esc(r.t)}</div><div class="s">${REP[r.every]} · nächste am ${short(recNext(r))} · ${r.for === "both" ? "50/50" : "nur " + esc(nm(r.for))}</div></div><div class="t">${eur(r.amount)}</div><button class="x" data-act="recDel" data-id="${id}" aria-label="${esc(r.t)} beenden">${I.x}</button></div>`).join("").replaceAll('<div class="row">', '<div class="row open-in">')}</div>`;
   const list = Object.entries(S.money||{}).map(([id, x]) => ({ id, ...x })).sort((x,y) => (y.date+y.ts).localeCompare(x.date+x.ts));
   let lastM = "";
   list.slice(0, 60).forEach(x => {
@@ -1259,6 +1261,7 @@ document.addEventListener("click", e => {
   else if (a === "expFor") expDraft.for = d.f;
   else if (a === "expOpen") openExp = openExp === d.id ? null : d.id;
   else if (a === "expDel"){ const x = S.money?.[d.id]; if (x?.rec) put(`recur/${x.rec}/skip/${x.date}`, true); put(`money/${d.id}`, null); openExp = null; }
+  else if (a === "recToggle"){ openDetails.has("recur") ? openDetails.delete("recur") : openDetails.add("recur"); }
   else if (a === "recDel") put(`recur/${d.id}`, null);
   else if (a === "settleOpen"){ settleOpen = !settleOpen; settleDraft = null; }
   else if (a === "settle") put(`money/${uid()}`, { settle: true, t: "Ausgleich", amount: +d.amt, by: d.by, for: flip(d.by), date: today(), ts: String(Date.now()) });
