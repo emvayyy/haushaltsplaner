@@ -186,6 +186,10 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 .tile.exg{grid-column:1/-1}.tile.exg .flex{align-items:center}.tile.exg .chev{color:var(--mute);transition:transform .25s}.tile.exg.on .chev{transform:rotate(90deg)}
 .tile.exg .t{text-decoration:none!important}
 .chev{color:var(--mute);display:grid;transition:transform .25s}.chev.on{transform:rotate(90deg)}
+.prow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font:inherit;padding:9px 0;text-align:left}
+.tgl{width:46px;height:28px;border-radius:99px;background:var(--field);position:relative;flex:none;transition:background .2s}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tgl.on{background:var(--ok)}.tgl.on::after{transform:translateX(18px)}
 .xform .av{width:34px;height:34px;font-size:14px}.xform .av.ab{font-size:12px}
 .xform .chip svg{width:14px;height:14px;margin-right:-2px}
 @media (prefers-reduced-motion: reduce){.tile.pop,.tile.pop .chk,.row.leaving{animation:none}}
@@ -212,7 +216,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20261231101842";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20270101151443";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -970,8 +974,88 @@ function watchData(){
 }
 function syncWatch(){
   if (!store || !loaded) return;
-  applyEvery(); genRecurring();
+  applyEvery(); genRecurring(); try { pushPlan(); } catch (e) {}
   try { const w = watchData(); if (stableJSON(w) !== stableJSON(S.watch)) put("watch", w); } catch (e) {}
+}
+/* ---------- Benachrichtigungen ----------
+   Jedes Handy meldet sich unter push/subs/<Gerät> an (mit eigenen Schaltern). Die App plant Erinnerungen
+   für die nächsten Tage unter push/queue, der Versanddienst (worker/, Cloudflare) verschickt sie jede Minute.
+   unless: Pfad, der die Erinnerung überflüssig macht (schon abgehakt). */
+const PUSH_KINDS = [["muell", "Müll raus und Tonne rein"], ["tab", "Katzentablette nicht abgehakt"], ["hh", "Morgens: meine Haushaltsaufgaben"], ["geld", "Neuer Eintrag im Geld-Tab"]];
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = x => Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((x.length + 3) % 4)), c => c.charCodeAt(0));
+const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const mySub = () => S.push?.subs?.[DEVICE];
+let swReg = null, pushChecked = false;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(() => {});
+async function vapidKey(){
+  if (S.push?.vapid?.pub) return S.push.vapid.pub;
+  const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const pub = b64u(await crypto.subtle.exportKey("raw", k.publicKey)), j = await crypto.subtle.exportKey("jwk", k.privateKey);
+  put("push/vapid", { pub, jwk: { kty: j.kty, crv: j.crv, x: j.x, y: j.y, d: j.d } }); return pub;
+}
+async function pushSubscribe(){
+  const reg = swReg || await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+  const pub = await vapidKey();
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options?.applicationServerKey && b64u(sub.options.applicationServerKey) !== pub){ await sub.unsubscribe(); sub = null; }
+  return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(pub) });
+}
+async function pushOn(){
+  if (!me()) return toast("Erst wählen, wem dieses Handy gehört");
+  const perm = await Notification.requestPermission();   // muss direkt im Tipp passieren (iPhone)
+  if (perm !== "granted") return toast("Benachrichtigungen wurden nicht erlaubt"), render();
+  try {
+    const sub = await pushSubscribe();
+    put(`push/subs/${DEVICE}`, { sub: sub.toJSON(), who: me(), os: OS, ts: Date.now(), prefs: mySub()?.prefs || Object.fromEntries(PUSH_KINDS.map(([k]) => [k, true])) });
+    toast("Benachrichtigungen sind an"); render();
+  } catch (e) { toast("Hat nicht geklappt: " + (e.message || e)); }
+}
+async function pushOff(){
+  try { (await (swReg || await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {}
+  put(`push/subs/${DEVICE}`, null); toast("Benachrichtigungen sind aus"); render();
+}
+function pushNote(q){   // sofortige Benachrichtigung an die andere Person
+  if (!S.push?.subs) return;
+  put(`push/queue/g_${uid()}`, { at: Date.now(), to: me() ? flip(me()) : "ab", ...q });
+}
+function pushPlan(){
+  if (!S.push?.subs || !S.push.vapid) return;
+  const ms = mySub();
+  if (ms && me() && ms.who !== me()) put(`push/subs/${DEVICE}/who`, me());
+  if (ms && !pushChecked && pushOK() && Notification.permission === "granted"){   // Anmeldung kann sich ändern
+    pushChecked = true;
+    pushSubscribe().then(sub => { if (sub.endpoint !== mySub()?.sub?.endpoint) put(`push/subs/${DEVICE}/sub`, sub.toJSON()); if (mySub()?.err) put(`push/subs/${DEVICE}/err`, null); }).catch(() => {});
+  }
+  const now = Date.now(), want = {}, at = (dk, h) => { const d = parse(dk); d.setHours(h, 0, 0, 0); return +d; };
+  for (let i = 0; i < 4; i++){
+    const d = addDays(new Date(), i), dk = key(d), tom = key(addDays(d, 1));
+    if (MUELL[tom]) want[`m_${dk}`] = { at: at(dk, 18), to: "ab", kind: "muell", title: `Müll raus: ${muellTxt(tom)}`, body: "Morgen wird abgeholt.", unless: `checks/${dk}/muell_raus` };
+    if (hasBin(dk)) want[`r_${dk}`] = { at: at(dk, 9), to: "ab", kind: "muell", title: `Tonne rein: ${muellTxt(dk, true)}`, body: "Bis 10 Uhr wieder reinholen.", unless: `checks/${dk}/muell_rein` };
+    DAILY.filter(t => t.id.startsWith("tab_")).forEach(t => want[`${t.id}_${dk}`] = { at: at(dk, t.due), to: "ab", kind: "tab", title: `${t.t} noch offen`, body: "Noch nicht abgehakt.", unless: `checks/${dk}/${t.id}` });
+    ["a", "b"].forEach(w => {
+      const list = HH.map(t => [t, hhState(t)]).filter(([, s]) => !s.done && s.owner === w && diff(s.due, dk) <= 0).map(([t]) => t.t);
+      if (list.length) want[`h_${w}_${dk}`] = { at: at(dk, 8), to: w, kind: "hh", title: list.length === 1 ? "Heute im Haushalt" : `Heute im Haushalt: ${list.length} Aufgaben`, body: list.join(", ") };
+    });
+  }
+  const Q = S.push.queue || {}, sent = S.push.sent || {};
+  Object.entries(want).forEach(([id, q]) => { if (q.at > now && !sent[id] && stableJSON(Q[id]) !== stableJSON(q)) put(`push/queue/${id}`, q); });
+  Object.entries(Q).forEach(([id, q]) => { if (/^(m|r|tab_m|tab_a|h_a|h_b)_/.test(id) && !want[id] && q?.at > now) put(`push/queue/${id}`, null); });
+}
+function pushSection(){
+  const ms = mySub(), perm = pushOK() ? Notification.permission : "";
+  let h;
+  if (!pushOK()) h = `<div class="s">${OS === "ios" && !standalone() ? "Auf dem iPhone gehen Benachrichtigungen nur in der App vom Home-Bildschirm." : "Dieses Handy unterstützt keine Benachrichtigungen."}</div>`;
+  else if (!ms || perm !== "granted") h = perm === "denied" ? `<div class="s">In den Einstellungen des Handys für diese App blockiert.</div>` : `<button class="btn soft sm" data-act="pushOn">Benachrichtigungen an</button>`;
+  else {
+    h = PUSH_KINDS.map(([k, l]) => { const on = ms.prefs?.[k] !== false; return `<button class="prow" data-act="pushPref" data-k="${k}" role="switch" aria-checked="${on}"><span class="grow">${l}</span><span class="tgl ${on?"on":""}"></span></button>`; }).join("");
+    const w = S.push?.worker, live = w && Date.now() - w < 2 * 3600e3;
+    h += `<div class="flex" style="margin-top:10px"><button class="btn soft sm" data-act="pushTest">Test senden</button><span class="grow"></span><button class="btn soft sm" data-act="pushOff">Aus</button></div>`;
+    if (!live) h += `<div class="s" style="margin-top:8px">Der Versand ist noch nicht eingerichtet.</div>`;
+    else if (ms.err) h += `<div class="s" style="margin-top:8px;color:var(--warn)">Fehler beim Versand: ${esc(ms.err)}</div>`;
+  }
+  return `<div class="sec">Benachrichtigungen auf diesem Handy</div><div class="card pad">${h}</div>`;
 }
 function linkLegacy(){   // Einträge aus der Zeit vor der Verknüpfung zuordnen oder entfernen
   if (legacyDone || !store) return; legacyDone = true;
@@ -1196,6 +1280,7 @@ function vSettings(){
       <div class="flex" style="margin-bottom:8px">${av("a")}<input value="${esc(c.names.a)}" data-field="settings/names/a" aria-label="Name 1"></div>
       <div class="flex">${av("b")}<input value="${esc(c.names.b)}" data-field="settings/names/b" aria-label="Name 2"></div></div>
     <div class="sec">Dieses Handy gehört</div><div class="card pad"><div class="seg">${["a","b"].map(w => `<button class="${me()===w?"on "+w:""}" data-act="me" data-w="${w}">${esc(nm(w))}</button>`).join("")}</div></div>
+    ${pushSection()}
     <div class="sec">Katzenklo-Tage</div><div class="card pad">
       <div class="s">${esc(nm("a"))}</div><div class="seg" style="margin:6px 0 12px">${days("a")}</div>
       <div class="s">${esc(nm("b"))}</div><div class="seg" style="margin-top:6px">${days("b")}</div></div>
@@ -1231,6 +1316,10 @@ document.addEventListener("click", e => {
   if (a === "update"){ location.replace(location.pathname + "?v=" + (updateAvail || Date.now()) + location.hash); return; }
   if (a === "settings"){ view = view === "settings" ? "heute" : "settings"; window.scrollTo(0,0); }
   else if (a === "me") LS.set("hp_me", d.w);
+  else if (a === "pushOn") return pushOn();
+  else if (a === "pushOff") return pushOff();
+  else if (a === "pushPref") put(`push/subs/${DEVICE}/prefs/${d.k}`, mySub()?.prefs?.[d.k] === false);
+  else if (a === "pushTest"){ put(`push/queue/x_${uid()}`, { at: Date.now(), dev: DEVICE, kind: "test", title: "Test", body: "So sehen Benachrichtigungen aus." }); toast("Kommt in ungefähr einer Minute"); }
   else if (a === "theme") LS.set("hp_theme", d.t);
   else if (a === "day") dayOff = +d.n === 0 ? 0 : dayOff + +d.n;
   else if (a === "week") weekOff = +d.n === 0 ? 0 : weekOff + +d.n;
@@ -1353,7 +1442,7 @@ document.addEventListener("submit", e => {
     if (!(amt > 0)){ f.amt.style.borderColor = "var(--warn)"; return; }
     const rep = f.rep.value, x = { t: f.t.value.trim() || "Ausgabe", amount: amt, by: expDraft.by, for: expDraft.for };
     if (rep){ put(`recur/${uid()}`, { ...x, every: rep, start: today(), ts: Date.now() }); genRecurring(); toast(`Regelmäßig: ${REP[rep]}`); }
-    else put(`money/${uid()}`, { ...x, date: today(), ts: String(Date.now()) });
+    else { put(`money/${uid()}`, { ...x, date: today(), ts: String(Date.now()) }); pushNote({ kind: "geld", title: "Neu im Geld-Tab", body: `${x.t}: ${eur(amt)}, bezahlt von ${nm(x.by)}` }); }
     expDraft.t = expDraft.amt = expDraft.rep = "";
     editing = false; pending = false; return render();
   }
@@ -1361,6 +1450,7 @@ document.addEventListener("submit", e => {
     const f = e.target, amt = Math.round(parseFloat(f.amt.value.replace(/[^0-9,.-]/g, "").replace(",", ".")) * 100);
     if (!(amt > 0)){ f.amt.style.borderColor = "var(--warn)"; return; }
     put(`money/${uid()}`, { settle: true, t: "Überweisung", amount: amt, by: f.dataset.by, for: flip(f.dataset.by), date: today(), ts: String(Date.now()) });
+    pushNote({ kind: "geld", title: "Neu im Geld-Tab", body: `${nm(f.dataset.by)} hat ${eur(amt)} überwiesen` });
     settleOpen = false; settleDraft = null; editing = false; pending = false; toast(`Überweisung über ${eur(amt)} eingetragen`); return render();
   }
   if (e.target.dataset.form === "dish"){ const v = e.target.d.value.trim(); if (v) put(`dishes/${normKey(v)}`, { name: v }); editing = false; pending = false; return render(); }

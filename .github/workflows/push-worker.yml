@@ -1,0 +1,32 @@
+# Versanddienst für Benachrichtigungen auf Cloudflare bringen (worker/).
+# Braucht die Repo-Secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID und HAUSHALT_CODE.
+name: Benachrichtigungen (Cloudflare)
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/push-worker.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HAUSHALT_CODE: ${{ secrets.HAUSHALT_CODE }}
+    steps:
+      - name: Secrets vorhanden?
+        id: chk
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$HAUSHALT_CODE" ]; then
+            echo "Cloudflare-Secrets fehlen noch, nichts zu tun."; echo "ok=false" >> "$GITHUB_OUTPUT"
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.chk.outputs.ok == 'true'
+      - uses: cloudflare/wrangler-action@v3
+        if: steps.chk.outputs.ok == 'true'
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: |
+            HAUSHALT_CODE
