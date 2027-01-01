@@ -37,6 +37,11 @@ export async function run(env, now = Date.now(), f = fetch){
   return { sent, handled: due.length };
 }
 export default {
-  async scheduled(ev, env, ctx){ ctx.waitUntil(run(env)); },
+  async scheduled(ev, env, ctx){
+    try { await run(env); }
+    catch (e) {   // Fehler in der Datenbank sichtbar machen (kein Zugriff auf Cloudflare-Logs nötig)
+      await fetch(`${DB}/households/${env.HAUSHALT_CODE}/push.json?x-http-method-override=PATCH`, { method: "POST", body: JSON.stringify({ workerErr: `${Date.now()} ${String(e?.stack || e).slice(0, 400)}` }) }).catch(() => {});
+    }
+  },
   async fetch(){ return new Response("ok"); },
 };
