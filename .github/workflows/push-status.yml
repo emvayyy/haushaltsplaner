@@ -1,0 +1,17 @@
+# Nur Diagnose: zeigt, ob Handys angemeldet sind und was in der Warteschlange liegt (ohne Schlüssel/Adressen).
+name: Benachrichtigungen Status
+on: workflow_dispatch
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          HAUSHALT_CODE: ${{ secrets.HAUSHALT_CODE }}
+        run: |
+          curl -s "https://haushaltsplaner-102ae-default-rtdb.europe-west1.firebasedatabase.app/households/$HAUSHALT_CODE/push.json" > p.json
+          node -e '
+            const p = JSON.parse(require("fs").readFileSync("p.json","utf8")) || {}, now = Date.now();
+            console.log("vapid:", !!p.vapid?.pub, "worker vor Min:", p.worker ? Math.round((now - p.worker)/6e4) : "nie");
+            for (const [id, s] of Object.entries(p.subs || {})) console.log("sub", id, s.who, s.os, new URL(s.sub?.endpoint || "http://x").host, JSON.stringify(s.prefs), "err:", s.err || "-");
+            for (const [id, q] of Object.entries(p.queue || {})) if (q.at < now + 3600e3) console.log("queue", id, q.kind, Math.round((q.at - now)/6e4), "min");
+            console.log("sent:", Object.keys(p.sent || {}).filter(k => now - p.sent[k] < 3600e3).join(" "));'
