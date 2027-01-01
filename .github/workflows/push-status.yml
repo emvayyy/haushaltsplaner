@@ -1,12 +1,21 @@
 # Nur Diagnose: zeigt, ob Handys angemeldet sind und was in der Warteschlange liegt (ohne Schlüssel/Adressen).
 name: Benachrichtigungen Status
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: "Worker einmal hier ausführen", default: "false" }
 jobs:
   status:
     runs-on: ubuntu-latest
+    env:
+      HAUSHALT_CODE: ${{ secrets.HAUSHALT_CODE }}
+      CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - env:
-          HAUSHALT_CODE: ${{ secrets.HAUSHALT_CODE }}
+      - uses: actions/checkout@v4
+      - name: Cron bei Cloudflare
+        run: curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/haushalt-push/schedules" | node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log("schedules:",JSON.stringify(j.result),"ok:",j.success,JSON.stringify(j.errors))'
+      - name: Datenbank
         run: |
           curl -s "https://haushaltsplaner-102ae-default-rtdb.europe-west1.firebasedatabase.app/households/$HAUSHALT_CODE/push.json" > p.json
           node -e '
@@ -15,3 +24,7 @@ jobs:
             for (const [id, s] of Object.entries(p.subs || {})) console.log("sub", id, s.who, s.os, new URL(s.sub?.endpoint || "http://x").host, JSON.stringify(s.prefs), "err:", s.err || "-");
             for (const [id, q] of Object.entries(p.queue || {})) if (q.at < now + 3600e3) console.log("queue", id, q.kind, Math.round((q.at - now)/6e4), "min");
             console.log("sent:", Object.keys(p.sent || {}).filter(k => now - p.sent[k] < 3600e3).join(" "));'
+      - name: Einmal hier laufen lassen
+        if: github.event.inputs.run == 'true'
+        working-directory: worker
+        run: node --input-type=module -e 'import("./worker.js").then(m => m.run(process.env)).then(r => console.log("run:", JSON.stringify(r)), e => console.log("fehler:", e.stack))'
