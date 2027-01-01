@@ -14,7 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Cron bei Cloudflare
-        run: curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/haushalt-push/schedules" | node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log("schedules:",JSON.stringify(j.result),"ok:",j.success,JSON.stringify(j.errors))'
+        run: |
+          curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/haushalt-push/schedules" | node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log("schedules:",JSON.stringify(j.result),"ok:",j.success,JSON.stringify(j.errors))'
       - name: Datenbank
         run: |
           curl -s "https://haushaltsplaner-102ae-default-rtdb.europe-west1.firebasedatabase.app/households/$HAUSHALT_CODE/push.json" > p.json
