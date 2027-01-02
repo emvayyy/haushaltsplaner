@@ -216,7 +216,7 @@ body.enter #title,body.enter #sub{animation:fadein .4s ease both}
 
 <script type="module">
 /* ================= KONFIGURATION ================= */
-const APP_VERSION = "20270101151443";   // wird von bump.sh gesetzt, muss zu version.txt passen
+const APP_VERSION = "20270102145136";   // wird von bump.sh gesetzt, muss zu version.txt passen
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDxX3PRk5h9q_tHg5GIef6mhpH-1aQmoCw",
   authDomain: "haushaltsplaner-102ae.firebaseapp.com",
@@ -242,19 +242,20 @@ const DAILY = [
   { id: "klo",    t: "Katzenklo",        due: 20, owner: "klo" },
 ];
 /* Wiederkehrende Haushaltsaufgaben. every: [Anzahl, "w"=Wochen | "m"=Monate].
+   was: früherer fester Wochentag (seit 2.1.2027 zählt das Intervall ab dem Abhaken, Marvs Wunsch; nur der Brunnenfilter bleibt samstags)
    anchor: fester Wochentag (0=So … 6=Sa), grace: Tage Kulanz bis "überfällig", first: erstes Fälligkeitsdatum */
 const HH = [
-  { cat: "Bad",     id: "waschbecken", t: "Waschbecken putzen",            every: [1,"w"], anchor: 1, grace: 2, start: "bad" },
-  { cat: "Bad",     id: "klo",         t: "Toilette putzen",               every: [1,"w"], anchor: 1, grace: 2, start: "bad" },
-  { cat: "Bad",     id: "dusche",      t: "Dusche putzen",                 every: [1,"w"], anchor: 1, grace: 2, start: "bad" },
+  { cat: "Bad",     id: "waschbecken", t: "Waschbecken putzen",            every: [1,"w"], was: 1, grace: 2, start: "bad", first: "2027-01-04" },
+  { cat: "Bad",     id: "klo",         t: "Toilette putzen",               every: [1,"w"], was: 1, grace: 2, start: "bad", first: "2027-01-04" },
+  { cat: "Bad",     id: "dusche",      t: "Dusche putzen",                 every: [1,"w"], was: 1, grace: 2, start: "bad", first: "2027-01-04" },
   { cat: "Bad",     id: "haare",       t: "Haare aus dem Duschabfluss",    every: [1,"m"], grace: 3, start: "a", startIn: 7 },
   { cat: "Bad",     id: "abluft",      t: "Abluftfilter reinigen",         every: [2,"m"], grace: 7, start: "b", startIn: 21 },
   { cat: "Katzen",  id: "brunnen",     t: "Filter vom Trinkbrunnen wechseln", every: [1,"w"], anchor: 6, grace: 1, start: "a" },
-  { cat: "Katzen",  id: "naepfe",      t: "Wassernäpfe spülen/tauschen",   every: [1,"w"], anchor: 3, grace: 1, start: "b", first: "2026-12-23" },
+  { cat: "Katzen",  id: "naepfe",      t: "Wassernäpfe spülen/tauschen",   every: [1,"w"], was: 3, grace: 1, start: "b", first: "2026-12-23" },
   { cat: "Katzen",  id: "streu",       t: "Katzenstreu komplett erneuern", every: [2,"m"], grace: 7, start: "b", startIn: 10 },
   { cat: "Wohnung", id: "bett",        t: "Bett frisch beziehen",          every: [1,"m"], grace: 3, start: "a", startIn: 3 },
   { cat: "Wohnung", id: "wischen",     t: "Wischen mit Dampfreiniger",     every: [1,"m"], grace: 3, start: "b", first: "2026-12-22" },
-  { cat: "Wohnung", id: "pflanzen",    t: "Pflanzen checken",              every: [1,"w"], anchor: 1, grace: 2, start: "a", first: "2026-12-21", fixed: true },   // bleibt bei Marv
+  { cat: "Wohnung", id: "pflanzen",    t: "Pflanzen checken",              every: [1,"w"], was: 1, grace: 2, start: "a", first: "2026-12-21", fixed: true },   // bleibt bei Marv
   { cat: "Wohnung", id: "fenster",     t: "Fenster putzen",                every: [6,"m"], grace: 14, start: "b", first: "2027-03-15" },
   { cat: "Geräte",  id: "sm_sieb",     t: "Spülmaschinensieb auswaschen",  every: [2,"w"], grace: 3, start: "a", first: "2026-12-27" },
   { cat: "Geräte",  id: "sm_wisch",    t: "Spülmaschine auswischen",       every: [1,"m"], grace: 5, start: "b", first: "2027-01-03" },
@@ -974,7 +975,7 @@ function watchData(){
 }
 function syncWatch(){
   if (!store || !loaded) return;
-  applyEvery(); genRecurring(); try { pushPlan(); } catch (e) {}
+  applyEvery(); migAnchor(); genRecurring(); try { pushPlan(); } catch (e) {}
   try { const w = watchData(); if (stableJSON(w) !== stableJSON(S.watch)) put("watch", w); } catch (e) {}
 }
 /* ---------- Benachrichtigungen ----------
@@ -1056,6 +1057,16 @@ function pushSection(){
     else if (ms.err) h += `<div class="s" style="margin-top:8px;color:var(--warn)">Fehler beim Versand: ${esc(ms.err)}</div>`;
   }
   return `<div class="sec">Benachrichtigungen auf diesem Handy</div><div class="card pad">${h}</div>`;
+}
+function migAnchor(){   // einmalig: nach festem Wochentag berechnete Fälligkeit ab dem letzten Abhaken neu rechnen
+  HH.filter(t => t.was != null && !S.hh?.[t.id]?.mig).forEach(t => {
+    const st = S.hh?.[t.id] || {}, s = hhState(t), last = s.last?.date;
+    if (last && st.next?.due && !st.next.done){
+      const old = key(addDays(monday(parse(last)), 7*t.every[0] + (t.was+6)%7));
+      if (st.next.due === old) put(`hh/${t.id}/next`, { ...st.next, due: nextDue(last, t) });
+    }
+    put(`hh/${t.id}/mig`, 1);
+  });
 }
 function linkLegacy(){   // Einträge aus der Zeit vor der Verknüpfung zuordnen oder entfernen
   if (legacyDone || !store) return; legacyDone = true;
